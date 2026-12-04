@@ -1,6 +1,7 @@
 from server.rules import packs
 from server.rules.choices import ABILITY_NAMES, COLUMN_PREFIX, Context, active, allowed_entries, choice_refs, option, resolve_choice
 from server.rules.scores import feat_increase_choices
+from server.rules.spellcasting import is_spellcasting_feature, spellcasting_choices
 
 # A class at a given level: its proficiencies, the features it has by then and every choice they bring.
 
@@ -116,6 +117,9 @@ def _features_up_to(owner, cls, level, context, from_table):
             context.choice_level = None
         # A score-raising feat (Ability Score Improvement) asks where once it is picked.
         choices += feat_increase_choices(choices, packs.collection('feats'))
+        # The class's Spellcasting feature asks for cantrips and known or spellbook spells (server/rules/spellcasting.py).
+        if from_table and owner is cls and times_seen[feature_id] == 1 and is_spellcasting_feature(features_by_id[feature_id], cls):
+            choices += spellcasting_choices(cls, level, context)
         views.append(_feature_view(features_by_id[feature_id], at_level, choices))
     return views
 

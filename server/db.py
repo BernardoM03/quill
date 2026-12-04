@@ -290,6 +290,29 @@ MIGRATIONS = [
     ALTER TABLE characters ADD COLUMN swap_requested_at TEXT;
     CREATE INDEX characters_swap_requests ON characters(campaign_id) WHERE swap_requested_at IS NOT NULL;
     ''',
+    # 16: spell scrolls the GM gives a campaign character. held: in the character's inventory.
+    # pending: the player asked to use it (purpose cast or learn) and the campaign's scrollApproval
+    # rule makes it wait for the GM. used: gone, cast or copied into the spellbook (play.learnedSpells).
+    # decision: how the last request ended (auto when no approval was needed; rejected returns the
+    # scroll to held). gm_seen_at: the GM has seen a used scroll; set at once when the GM approved it.
+    '''
+    CREATE TABLE character_scrolls (
+        id           TEXT PRIMARY KEY,                  -- UUID
+        campaign_id  TEXT NOT NULL REFERENCES campaigns(id) ON DELETE CASCADE,
+        character_id TEXT NOT NULL REFERENCES characters(id) ON DELETE CASCADE,
+        spell_id     TEXT NOT NULL,                     -- pack spell id
+        status       TEXT NOT NULL DEFAULT 'held' CHECK (status IN ('held', 'pending', 'used')),
+        purpose      TEXT CHECK (purpose IS NULL OR purpose IN ('cast', 'learn')),
+        decision     TEXT CHECK (decision IS NULL OR decision IN ('auto', 'approved', 'rejected')),
+        given_by     TEXT REFERENCES users(id) ON DELETE SET NULL,
+        given_at     TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+        requested_at TEXT,
+        resolved_at  TEXT,
+        gm_seen_at   TEXT
+    );
+    CREATE INDEX character_scrolls_character ON character_scrolls(character_id, status);
+    CREATE INDEX character_scrolls_campaign ON character_scrolls(campaign_id, status);
+    ''',
 ]
 SCHEMA_VERSION = len(MIGRATIONS)
 

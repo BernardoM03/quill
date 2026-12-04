@@ -208,6 +208,7 @@ export default function CharacterPage() {
             <CharacterSheet character={character} canEdit={canEdit} isOwner={isOwner}
                 stateError={stateError} onStateChange={handleStateChange}
                 onRested={state => setCharacter(c => c && { ...c, state })}
+                onCharacterChange={changes => setCharacter(c => c && { ...c, ...changes })}
                 portrait={isOwner ? {
                     error,
                     onPick: () => { setError(null); fileInput.current?.click() },

@@ -7,14 +7,17 @@ from werkzeug.exceptions import NotFound
 from server import config, ratelimit
 from server.db import connection
 from server.helpers import load_user
-from server.routes import account, admin, auth, campaigns, characters, drafts, invites, maps, packs, rules, setup, users
+from server.routes import (
+    account, admin, auth, campaigns, characters, drafts, invites, maps, packs, rules, scrolls, setup, spellcasting, users,
+)
 
 # Backstop limit for every API request, on top of the stricter per-route limits.
 API_RATE_LIMIT = (300, 60)
 
 ACCESS_LEVELS = {'public', 'login', 'member', 'admin'}
 
-ROUTE_MODULES = (setup, auth, users, account, admin, campaigns, characters, drafts, invites, maps, rules, packs)
+ROUTE_MODULES = (setup, auth, users, account, admin, campaigns, characters, spellcasting, scrolls, drafts, invites, maps,
+                  rules, packs)
 
 # A route without an access decorator would be open to everyone, so refuse to start instead.
 def check_access_declared(app):

@@ -8,6 +8,7 @@ import type { CampaignDetails } from "../datatypes/campaignDetails";
 import BackButton from "../components/BackButton";
 import PendingCharacters from "../components/PendingCharacters";
 import CharacterChangeLog from "../components/CharacterChangeLog";
+import ScrollRequests from "../components/ScrollRequests";
 import { CampaignMaps } from "../components/maps/CampaignMaps";
 import { CharacterPortrait } from "../components/portrait/CharacterPortrait";
 import "../components/campaignSettings/CampaignSettings.css";
@@ -98,6 +99,7 @@ export default function CampaignView() {
                 {campaign.description ? <Markdown>{campaign.description}</Markdown> : <p className="muted">No description provided.</p>}
             </div>
             {campaignID && <PendingCharacters campaignId={campaignID} onSwapReviewed={loadParty} />}
+            {campaignID && <ScrollRequests campaignId={campaignID} />}
             {campaignID && <CharacterChangeLog campaignId={campaignID} />}
 
             <section className="setting-section">

@@ -224,6 +224,14 @@ def entry_description(entry):
         return '\n\n'.join(f'**{group["name"]}.** {group.get("description", "")}' for group in effect_groups)
     return entry.get('description')
 
+# A spell from a class list, with its level and school so the wizard can group and label it.
+def _spell_option(spell):
+    result = option(spell['id'], spell['name'], spell.get('shortDescription'))
+    result['level'] = spell.get('level', 0)
+    if spell.get('school'):
+        result['school'] = spell['school']
+    return result
+
 def _sorted_by_name(entries):
     return sorted(entries, key=lambda entry: entry['name'])
 
@@ -239,8 +247,7 @@ def resolve_options(choice, context):
     elif isinstance(source, str) and _entity_type(source) == 'class':
         spells = [spell for spell in allowed_entries('spells', context.allowed_content)
                   if source in (spell.get('sourceIds') or [])]
-        options = [option(spell['id'], spell['name'], spell.get('shortDescription'))
-                   for spell in _sorted_by_name(_qualified(spells, choice, context))]
+        options = [_spell_option(spell) for spell in _sorted_by_name(_qualified(spells, choice, context))]
     for entry_type in choice.get('fromTypes') or []:
         collection = ID_TYPES.get(entry_type)
         if collection:

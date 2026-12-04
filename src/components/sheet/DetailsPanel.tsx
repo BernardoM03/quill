@@ -1,9 +1,11 @@
 import { Fragment, useState, type ReactNode } from 'react';
 
 import type { CharacterSummary, PlayState, SheetFeature, SheetSpell } from '../../api/characters';
+import type { CharacterScrolls } from '../../api/spells';
 import { useEntry } from '../../packs/usePacks';
 import { RulesText } from '../RulesText';
 import type { SheetInfo } from './InfoPanel';
+import { InventoryTab } from './InventoryTab';
 import { Pips, type PlayChange } from './SheetPlay';
 import { SheetTerm } from './SheetTerm';
 import './Sheet.css';
@@ -178,8 +180,8 @@ function ActionsTab({ character, canEdit, onChange, openInfo, onInfo }: TabProps
   );
 }
 
-function SpellsTab({ character, canEdit, onChange, openInfo, onInfo }: TabProps) {
-  const { state, spells } = character;
+function SpellsTab({ character, canEdit, onChange, openInfo, onInfo, onPrepare }: TabProps) {
+  const { state, spells, spellPreparation: preparation } = character;
   const casting = character.stats?.spellcasting;
   const slotLevels = Object.keys(state.spellSlots).sort();
   const levels = [...new Set(spells.map(s => s.level))].sort((a, b) => a - b);
@@ -196,6 +198,17 @@ function SpellsTab({ character, canEdit, onChange, openInfo, onInfo }: TabProps)
         <p className="details-casting">
           Spellcasting ability <strong>{casting.ability}</strong> · Save DC <strong>{casting.saveDc ?? '—'}</strong> · Attack <strong>{signed(casting.attackBonus)}</strong>
         </p>
+      )}
+      {preparation && (
+        <div className="details-prepare">
+          <span>
+            Prepared <strong className={preparation.preparedCount > preparation.limit ? 'details-prepare--over' : undefined}>
+              {preparation.preparedCount} / {preparation.limit}
+            </strong>
+            <span className="muted"> {preparation.mode === 'spellbook' ? 'from your spellbook' : 'from your class list'}</span>
+          </span>
+          {canEdit && <button type="button" className="setting-button setting-button--quiet" onClick={onPrepare}>Prepare Spells</button>}
+        </div>
       )}
       {(slotLevels.length > 0 || state.pactSlots) && (
         <Section title="Spell Slots" aside="ticked: used">
@@ -226,7 +239,13 @@ function SpellsTab({ character, canEdit, onChange, openInfo, onInfo }: TabProps)
           <SpellTable spells={spells.filter(s => s.level === level)} openInfo={openInfo} onInfo={onInfo} />
         </Section>
       ))}
-      {spells.length === 0 && <p className="details-empty">Spells picked in the Character Wizard will appear here.</p>}
+      {spells.length === 0 && (
+        <p className="details-empty">
+          {preparation?.mode === 'daily'
+            ? 'No spells prepared yet. Use Prepare Spells to choose today’s spells.'
+            : 'Spells picked in the Character Wizard will appear here.'}
+        </p>
+      )}
     </>
   );
 }
@@ -242,10 +261,11 @@ function SpellTable({ spells, ...info }: { spells: SheetSpell[] } & InfoProps) {
       <thead><tr><th>Name</th><th>Time</th><th>Range</th><th>Duration</th></tr></thead>
       <tbody>
         {spells.map(s => {
-          const tags = [s.school && s.school[0].toUpperCase() + s.school.slice(1), s.concentration && 'Concentration', s.ritual && 'Ritual']
+          const tags = [s.school && s.school[0].toUpperCase() + s.school.slice(1), s.concentration && 'Concentration', s.ritual && 'Ritual',
+            s.alwaysPrepared && 'Always prepared', !s.prepared && 'Not prepared']
             .filter(Boolean).join(' · ');
           return (
-            <tr key={s.id}>
+            <tr key={s.id} className={s.prepared ? undefined : 'details-table__row--muted'}>
               <td>
                 <InfoButton {...info} info={{ id: s.id, title: s.name, meta: spellMeta(s, tags), text: s.description ?? '' }} />
                 <span className="details-table__sub">{tags}</span>
@@ -375,16 +395,28 @@ interface TabProps extends InfoProps {
   character: CharacterSummary,
   canEdit: boolean,
   onChange: PlayChange,
+  // Opens the Prepare Spells panel beside the sheet.
+  onPrepare?: () => void,
 }
 
-// The sheet's tabbed Details panel for actions, spells, features, background and notes.
+// The Inventory tab's scrolls and what can be done with them.
+export interface InventoryProps {
+  scrolls: CharacterScrolls | null | 'loading' | 'failed',
+  isOwner: boolean,
+  onUseScroll: (scrollId: string) => void,
+  onGiveScroll: () => void,
+  onScrollsChanged: () => void,
+}
+
+// The sheet's tabbed Details panel for actions, spells, inventory, features, background and notes.
 // Rules text opens beside the sheet, and limited-use features and spell slots are tracked here.
-export function DetailsPanel({ error, ...props }: TabProps & { error: string | null }) {
+export function DetailsPanel({ error, inventory, ...props }: TabProps & { error: string | null, inventory: InventoryProps }) {
   const [tab, setTab] = useState<TabId>('actions');
   const body: Record<TabId, ReactNode> = {
     actions: <ActionsTab {...props} />,
     spells: <SpellsTab {...props} />,
-    inventory: <p className="details-empty details-empty--center">Inventory isn’t tracked yet. Equipment and coins will show here.</p>,
+    inventory: <InventoryTab scrolls={inventory.scrolls} isOwner={inventory.isOwner} onUse={inventory.onUseScroll}
+      onGive={inventory.onGiveScroll} onChanged={inventory.onScrollsChanged} />,
     features: <FeaturesTab {...props} />,
     background: <BackgroundTab {...props} />,
     notes: <NotesTab {...props} />,

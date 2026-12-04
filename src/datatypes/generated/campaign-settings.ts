@@ -18,6 +18,7 @@ export interface Rules {
   multiclassPrerequisites?: boolean;
   encumbrance?: boolean;
   ignoreCoinWeight?: boolean;
+  scrollApproval?: boolean;
   abilityScoreMethod?: 'standardArray' | 'pointBuy' | 'roll' | 'manual' | 'sharedManual';
   pointBuyBudget?: number;
   /**

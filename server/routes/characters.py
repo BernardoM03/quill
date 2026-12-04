@@ -22,7 +22,7 @@ from server.rules.details import clean_answers, clean_details
 from server.rules.scores import apply_adjustments, clean_adjustments
 from server.rules.settings import MAX_LEVEL, starting_level, with_rule_defaults
 from server.rules.state import (
-    clean_state_patch, play_state, rest_changes, sheet_features, sheet_spells, sheet_stats, state_limits,
+    clean_state_patch, play_state, rest_changes, sheet_features, sheet_spells, sheet_stats, spell_preparation, state_limits,
 )
 
 bp = Blueprint('characters', __name__)
@@ -160,7 +160,7 @@ def sheet_json(sheet):
         raise ValueError(f'The sheet doesn’t fit its schema: {problems[0]}')
     return json.dumps(sheet)
 
-def _save_sheet(conn, character_id, sheet):
+def save_sheet(conn, character_id, sheet):
     conn.execute(f'UPDATE characters SET sheet = ?, updated_at = {NOW} WHERE id = ?',
                  (sheet_json(sheet), character_id))
 
@@ -404,7 +404,9 @@ def character_payload(conn, row, access):
         'stats': sheet_stats(build, level, abilities, result['taken']) if result else None,
         'state': character_state(sheet, result)[0],
         'features': character_features(sheet, result),
-        'spells': sheet_spells(build),
+        'spells': sheet_spells(build, level, _play(sheet)),
+        # How many spells are prepared out of how many, for classes that prepare after rests; else None.
+        'spellPreparation': spell_preparation(build, level, _play(sheet)),
         'id': row['id'],
         'name': row['name'],
         'isActive': bool(row['is_active']),
@@ -431,7 +433,7 @@ def character_payload(conn, row, access):
     }
 
 # The character and its access for a sheet change, or an error response when the viewer may not change it.
-def _editable_sheet(conn, character_id):
+def editable_sheet(conn, character_id):
     row, access = sheet_access(conn, character_id)
     if row is None:
         return None, error('Character not found', 404)
@@ -447,7 +449,7 @@ def patch_state(character_id):
     body = json_body()
     with connection() as conn:
         with conn:
-            row, failure = _editable_sheet(conn, character_id)
+            row, failure = editable_sheet(conn, character_id)
             if failure:
                 return failure
             sheet = json.loads(row['sheet'])
@@ -457,7 +459,7 @@ def patch_state(character_id):
             if problem:
                 return error(problem, 400)
             _apply_play_changes(play, changes)
-            _save_sheet(conn, character_id, sheet)
+            save_sheet(conn, character_id, sheet)
     return jsonify(play_state(play, limits)), 200
 
 # The optional rest flags from the body, or an error message.
@@ -495,7 +497,7 @@ def take_rest(character_id):
         return error(problem, 400)
     with connection() as conn:
         with conn:
-            row, failure = _editable_sheet(conn, character_id)
+            row, failure = editable_sheet(conn, character_id)
             if failure:
                 return failure
             sheet = json.loads(row['sheet'])
@@ -511,7 +513,7 @@ def take_rest(character_id):
             changes, rest = rest_changes(rest_type, hit_dice, play, limits, (character_class or {}).get('hitDie'),
                                          con_modifier, _roll_die, options)
             _apply_play_changes(play, changes)
-            _save_sheet(conn, character_id, sheet)
+            save_sheet(conn, character_id, sheet)
     return jsonify({'state': play_state(play, limits), 'rest': rest}), 200
 
 # Body: {adjustments: [{id, name, ability, mode, value}]}, replacing the temporary ability effects.
@@ -528,7 +530,7 @@ def put_adjustments(character_id):
                 return error('Character not found', 404)
             sheet = json.loads(row['sheet'])
             sheet.setdefault('play', {})['scoreAdjustments'] = adjustments
-            _save_sheet(conn, character_id, sheet)
+            save_sheet(conn, character_id, sheet)
             result = check_character(conn, row, sheet)
     return jsonify({'scoreAdjustments': adjustments,
                     'abilities': sheet_abilities(result['summary'], sheet) if result else None}), 200
@@ -611,7 +613,7 @@ def roll_character_abilities(character_id):
             if sheet_rolls(sheet) and row['campaign_id'] is not None:
                 return error('You’ve already rolled for this character.', 409)
             sheet['rolls'] = roll_scores()
-            _save_sheet(conn, character_id, sheet)
+            save_sheet(conn, character_id, sheet)
     return jsonify({'rolls': sheet['rolls']}), 200
 
 @bp.get('/characters/<character_id>/portrait')
