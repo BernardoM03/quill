@@ -102,6 +102,7 @@
 }
 
 .wizard__step-label {
+  font-family: var(--serif);
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -195,7 +196,7 @@
 }
 
 .wizard__form {
-  max-width: 560px;
+  max-width: calc(560px * var(--ui-scale));
 }
 
 /* Steps with a card (species) use the page's full width. */

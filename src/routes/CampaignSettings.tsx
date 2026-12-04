@@ -3,7 +3,6 @@ import { useState, useEffect, useRef } from 'react'
 
 import type { CampaignDetails } from "../datatypes/campaignDetails";
 import { getCampaign, updateCampaignAllowed, updateCampaignRules } from "../api/campaigns";
-import { getSessionUser } from "../api/auth";
 import type { CampaignRules } from "../datatypes/campaignRules";
 
 import { CollectionSettings } from "../components/campaignSettings/CampaignCollectionSettings";
@@ -35,7 +34,6 @@ const SETTINGS_TABS = [
 type SettingsTab = typeof SETTINGS_TABS[number]['id']
 
 export default function CampaignSettings() {
-    // Without a campaignID this is /setup/campaign, which shows only the name until the campaign exists.
     const { campaignID } = useParams();
     const navigate = useNavigate();
     // The open tab lives in ?tab= so reloading keeps it, and unknown values mean General.
@@ -45,19 +43,13 @@ export default function CampaignSettings() {
         setSearchParams(next === 'general' ? {} : { tab: next }, { replace: true })
     }
     const [campaignDetails, setCampaignDetails] = useState<CampaignDetails | null>(null)
-    const [confirmingDelete, setConfirmingDelete] = useState(false)
+    const [deleteConfirmation, setDeleteConfirmation] = useState(false)
     // Set on delete, so leaving isn't blocked even if the settings were broken.
     const deleted = useRef(false)
     // Numbers allowed-content saves so only the newest one's problems are shown.
     const latestAllowedSave = useRef(0)
     // Why the last rules change failed, shown on the Rules tab.
     const [rulesError, setRulesError] = useState<string | null>(null)
-
-    // Creating a campaign is admin-only, so others see a message instead of a form the server would refuse.
-    const [isAdmin, setIsAdmin] = useState<boolean | undefined>(undefined)
-    useEffect(() => {
-        getSessionUser().then(user => setIsAdmin(user?.isAdmin ?? false)).catch(() => setIsAdmin(false))
-    }, [])
 
     // Set when the campaign is gone or the user isn't a member.
     const [notFound, setNotFound] = useState(false)
@@ -147,16 +139,6 @@ export default function CampaignSettings() {
         navigate('/', { replace: true })
     }
 
-    if (!campaignID && isAdmin === false) {
-        return (
-            <div className="page">
-                <BackButton/>
-                <h1>New Campaign</h1>
-                <p className="muted">Only the admin can create campaigns.</p>
-                <Link to="/" className="setting-button">Go home</Link>
-            </div>
-        )
-    }
 
     if (notFound) {
         return (
@@ -176,11 +158,11 @@ export default function CampaignSettings() {
         <ReadOnlyContext.Provider value={readOnly}>
         <div className="page">
             <BackButton disabled={broken}/>
-            <h1>{!campaignID ? 'New Campaign' : readOnly ? 'Campaign Information' : 'Campaign Settings'}</h1>
+            <h1>{readOnly ? 'Campaign Information' : 'Campaign Settings'}</h1>
             {broken && (
                 <div className="settings-problems" role="alert">
                     <strong>Fix these settings before leaving this page:</strong>
-                    <ul>{problems.map(p => <li key={p}>{p}</li>)}</ul>
+                    <ul>{problems.map(problem => <li key={problem}>{problem}</li>)}</ul>
                     {!content && (
                         <button type="button" className="setting-button" onClick={() => selectTab('content')}>Go to Content</button>
                     )}
@@ -188,28 +170,24 @@ export default function CampaignSettings() {
             )}
             {campaignDetails && campaignID && (
                 <div className="tabs settings-tabs" role="tablist">
-                    {SETTINGS_TABS.map(t => (
-                        <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} onClick={() => selectTab(t.id)}>
-                            {t.label}
+                    {SETTINGS_TABS.map(settingTab => (
+                        <button key={settingTab.id} type="button" role="tab" aria-selected={tab === settingTab.id} onClick={() => selectTab(settingTab.id)}>
+                            {settingTab.label}
                         </button>
                     ))}
                 </div>
             )}
-            {(general || !campaignID) && (
-                <CampaignNameSettings
-                    key={campaignID ?? 'new'}
-                    name={campaignDetails?.name ?? null} onRenamed={handleRenamed} locked={broken}
-                    onCreated={created => navigate(`/campaignsettings/${created.id}`, { replace: true })}
-                />
-            )}
             {campaignDetails && general && (
-                <CampaignDescriptionSettings description={campaignDetails.description} onSaved={handleDescriptionSaved} locked={broken}/>
+                <div>
+                    <CampaignNameSettings name={campaignDetails.name} onRenamed={handleRenamed} locked={broken}/>
+                    <CampaignDescriptionSettings description={campaignDetails.description} onSaved={handleDescriptionSaved} locked={broken}/>
+                </div>
             )}
             {campaignDetails && campaignID && general && !readOnly && (
-                <CampaignMemberSettings campaignId={campaignID}/>
-            )}
-            {campaignDetails && campaignID && general && !readOnly && (
-                <CampaignInviteSettings campaignId={campaignID}/>
+                <div>
+                    <CampaignMemberSettings campaignId={campaignID}/>
+                    <CampaignInviteSettings campaignId={campaignID}/>
+                </div>
             )}
             {campaignDetails && tab === 'rules' && (
                 <>
@@ -260,15 +238,15 @@ export default function CampaignSettings() {
             )}
             {campaignDetails && campaignID && general && !readOnly && (
                 <div className="settings-danger">
-                    <button type="button" className="setting-button setting-button--danger" onClick={() => setConfirmingDelete(true)}>
+                    <button type="button" className="setting-button setting-button--danger" onClick={() => setDeleteConfirmation(true)}>
                         Delete Campaign
                     </button>
                 </div>
             )}
-            {confirmingDelete && campaignDetails && campaignID && (
+            {deleteConfirmation && campaignDetails && campaignID && (
                 <DeleteCampaignDialog
                     id={campaignID} name={campaignDetails.name}
-                    onClose={() => setConfirmingDelete(false)}
+                    onClose={() => setDeleteConfirmation(false)}
                     onDeleted={handleDeleted}
                 />
             )}

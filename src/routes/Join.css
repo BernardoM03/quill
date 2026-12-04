@@ -1,7 +1,7 @@
 /* ---- Join page: invite landing with Create account / Sign in tabs ---- */
 
 .join {
-  max-width: 420px;
+  max-width: calc(420px * var(--ui-scale));
 }
 
 .join > .setting-caption {

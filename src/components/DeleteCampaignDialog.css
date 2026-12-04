@@ -1,7 +1,7 @@
 .delete-dialog {
   /* Fixed width so short names don't shrink it; narrower only on small screens. */
   box-sizing: border-box;
-  width: min(420px, calc(100vw - 32px));
+  width: min(calc(420px * var(--ui-scale)), calc(100vw - 32px));
   max-width: none;
   padding: 1.25rem 1.5rem;
   color: var(--text);

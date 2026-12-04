@@ -1,13 +1,11 @@
 import { apiClient } from "./client";
 
-// Must match the server's ERASE_PHRASE.
-export const ERASE_PHRASE = "All data completely removed";
-
-// A same-origin link, so the browser sends the session cookie and downloads the JSON file.
+// User must match the server's ERASE_PHRASE.
+export const ERASE_PHRASE = "ERASE_DATA";
 export const ACCOUNT_EXPORT_URL = "/api/account/export";
 
-// 'snapshot' keeps a copy the admin can restore for 30 days, while 'erase' keeps nothing.
-// confirm is the username for 'snapshot' and ERASE_PHRASE for 'erase'.
+// 'snapshot' keeps a copy the admin can restore for 30 days
+// 'erase' deletes all data permanently
 export function deleteAccount(mode: 'snapshot' | 'erase', confirm: string): Promise<void> {
     return apiClient.delete("/account", { data: { mode, confirm } }).then(() => undefined);
 }

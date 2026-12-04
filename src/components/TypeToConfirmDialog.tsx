@@ -4,7 +4,8 @@ import './DeleteCampaignDialog.css'
 
 // A modal whose danger button stays disabled until the user types `phrase` exactly.
 // If onConfirm rejects, its server message shows in the dialog.
-export default function TypeToConfirmDialog({ title, phrase, confirmLabel, busyLabel, onConfirm, onClose, children }: {
+// Passing busy (e.g. from a fetcher) hands busy, error and closing to the parent instead.
+export default function TypeToConfirmDialog({ title, phrase, confirmLabel, busyLabel, onConfirm, onClose, children, ...controlled }: {
   title: string
   phrase: string
   confirmLabel: string
@@ -13,11 +14,16 @@ export default function TypeToConfirmDialog({ title, phrase, confirmLabel, busyL
   onClose: () => void
   // Shown above the input: what will happen, and anything to do first.
   children?: ReactNode
+  busy?: boolean
+  error?: string | null
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const [typed, setTyped] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [ownBusy, setBusy] = useState(false)
+  const [ownError, setError] = useState<string | null>(null)
+  const isControlled = controlled.busy !== undefined
+  const busy = isControlled ? controlled.busy! : ownBusy
+  const error = isControlled ? controlled.error ?? null : ownError
   const matches = typed.trim() === phrase
 
   useEffect(() => {
@@ -27,6 +33,10 @@ export default function TypeToConfirmDialog({ title, phrase, confirmLabel, busyL
   function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault()
     if (!matches || busy) return
+    if (isControlled) {
+      onConfirm()
+      return
+    }
 
     setBusy(true)
     onConfirm().catch((err) => {

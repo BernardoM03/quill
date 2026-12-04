@@ -5,7 +5,8 @@ import './DeleteCampaignDialog.css'
 // A modal yes/no question for reversible actions, while irreversible ones use TypeToConfirmDialog.
 // Cancel starts focused so Enter or a stray click doesn't confirm.
 // If onConfirm rejects, its server message shows and the dialog stays open.
-export default function ConfirmDialog({ title, confirmLabel, busyLabel, danger = false, onConfirm, onClose, children }: {
+// Passing busy (e.g. from a fetcher) hands busy, error and closing to the parent instead.
+export default function ConfirmDialog({ title, confirmLabel, busyLabel, danger = false, onConfirm, onClose, children, ...controlled }: {
   title: string
   confirmLabel: string
   busyLabel: string
@@ -13,16 +14,25 @@ export default function ConfirmDialog({ title, confirmLabel, busyLabel, danger =
   onConfirm: () => Promise<unknown>
   onClose: () => void
   children?: ReactNode
+  busy?: boolean
+  error?: string | null
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null)
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [ownBusy, setBusy] = useState(false)
+  const [ownError, setError] = useState<string | null>(null)
+  const isControlled = controlled.busy !== undefined
+  const busy = isControlled ? controlled.busy! : ownBusy
+  const error = isControlled ? controlled.error ?? null : ownError
 
   useEffect(() => {
     dialogRef.current?.showModal()
   }, [])
 
   function handleConfirm() {
+    if (isControlled) {
+      onConfirm()
+      return
+    }
     setBusy(true)
     setError(null)
     onConfirm()

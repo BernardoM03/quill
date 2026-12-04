@@ -126,17 +126,13 @@ export function SkillsBox({ stats }: { stats: SheetStats }) {
 }
 
 export function SensesBox({ stats }: { stats: SheetStats }) {
-  const { senses, spellcasting } = stats;
+  const { senses } = stats;
   const rows: [string, string][] = [
     ['Passive Perception', plain(senses.passivePerception)],
     ['Passive Insight', plain(senses.passiveInsight)],
     ['Passive Investigation', plain(senses.passiveInvestigation)],
   ];
   if (senses.darkvision) rows.push(['Darkvision', `${senses.darkvision} ft`]);
-  if (spellcasting) {
-    rows.push(['Spell Save DC', plain(spellcasting.saveDc)]);
-    rows.push(['Spell Attack', signed(spellcasting.attackBonus)]);
-  }
   return (
     <SheetBox area="senses" title="Senses">
       <dl className="sheet-pairs">
@@ -144,7 +140,6 @@ export function SensesBox({ stats }: { stats: SheetStats }) {
           <div key={label}><dt><SheetTerm term={label}>{label}</SheetTerm></dt><dd>{value}</dd></div>
         ))}
       </dl>
-      {spellcasting && <p className="sheet-box__note">Spellcasting ability: {ABILITY_LABELS[spellcasting.ability]}</p>}
     </SheetBox>
   );
 }

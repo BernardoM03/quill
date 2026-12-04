@@ -593,6 +593,9 @@ def _state_patch_changes(body, play, limits):
                                                  f'Hit Point Dice spent must be from 0 to {limits["level"]}.')
     if 'deathSaves' in body:
         changes['deathSaves'] = _clean_death_saves(body['deathSaves'])
+    elif changes.get('currentHp', 0) > 0:
+        # Regaining any hit points ends the dying: the death saves reset.
+        changes['deathSaves'] = dict(EMPTY_DEATH_SAVES)
     if 'featureUses' in body:
         if not isinstance(body['featureUses'], dict):
             raise _PatchError('featureUses must be {feature id: uses spent}.')

@@ -74,13 +74,6 @@ def restore_account(account_id):
             snapshot = json.loads(row['snapshot'])
             user = snapshot['user']
 
-            conflicting = conn.execute(
-                'SELECT username FROM users WHERE username = ? OR id = ?', (user['username'], user['id'])
-            ).fetchone()
-            if conflicting:
-                return error(f'The username "{conflicting["username"]}" has been taken since this account was deleted. '
-                             'It can’t be restored while that account exists.', 409)
-
             conn.execute(
                 'INSERT INTO users (id, username, display_name, password_hash, is_admin, created_at) '
                 'VALUES (?, ?, ?, ?, 0, ?)',

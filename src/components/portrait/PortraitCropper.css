@@ -2,7 +2,7 @@
 
 /* Wide enough for the 280px frame plus padding; narrower screens shrink the frame below. */
 .cropper {
-  width: min(340px, calc(100vw - 32px));
+  width: min(calc(340px * var(--ui-scale)), calc(100vw - 32px));
 }
 
 .cropper__hint {

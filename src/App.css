@@ -35,14 +35,14 @@
   flex-wrap: wrap;
   gap: 0.5rem 1rem;
   /* The h1's own top margin, moved here so the title sits where it did. */
-  margin-top: 32px;
+  margin-top: calc(32px * var(--ui-scale));
   margin-bottom: 1.5rem;
   padding-bottom: 1rem;
   border-bottom: 1px solid var(--border);
 }
 
 @media (max-width: 1024px) {
-  .home-header { margin-top: 20px; }
+  .home-header { margin-top: calc(20px * var(--ui-scale)); }
 }
 
 .home-header h1 {
