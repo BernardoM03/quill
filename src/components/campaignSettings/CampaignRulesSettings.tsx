@@ -15,6 +15,7 @@ const CHARACTER_OPTIONS: ToggleSpec[] = [
 const INVENTORY: ToggleSpec[] = [
   { rule: 'encumbrance', label: 'Encumbrance', hint: 'Track carrying capacity and apply encumbered penalties.' },
   { rule: 'ignoreCoinWeight', label: 'Ignore Coin Weight', hint: 'Coins add nothing to carried weight.' },
+  { rule: 'scrollApproval', label: 'Scroll Approval', hint: 'You approve each spell scroll a player uses before it’s used up. When off, it’s used at once and you’re told.' },
 ];
 
 type Props = {

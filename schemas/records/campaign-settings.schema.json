@@ -81,6 +81,11 @@
           "type": "boolean",
           "default": false
         },
+        "scrollApproval": {
+          "description": "A player using a spell scroll (to cast it or copy it into a spellbook) waits for the GM's approval before the scroll is used up. When off, the scroll is used at once and the GM is told.",
+          "type": "boolean",
+          "default": true
+        },
         "abilityScoreMethod": {
           "description": "How ability scores are set. sharedManual: every player assigns the six sharedScores the GM set.",
           "enum": [

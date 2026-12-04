@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 
 import type { CharacterSummary, PlayState } from '../../api/characters';
+import { getCharacterScrolls, type CharacterScrolls, type SpellScroll } from '../../api/spells';
 import { CharacterPortrait } from '../portrait/CharacterPortrait';
 import { AbilityBoxes } from './AbilityScores';
 import { ConditionsDialog } from './ConditionsDialog';
@@ -9,6 +10,8 @@ import { LongRestDialog, ShortRestDialog } from './RestDialogs';
 import { DefensesPanel } from './DefensesPanel';
 import { DetailsPanel } from './DetailsPanel';
 import { InfoPanel, type SheetInfo } from './InfoPanel';
+import { PrepareSpellsPanel } from './PrepareSpellsPanel';
+import { GiveScrollPanel, UseScrollPanel } from './ScrollPanels';
 import { SheetInfoContext } from './sheetInfoContext';
 import { DefensesConditionsBox, HitPointsBox, type PlayChange } from './SheetPlay';
 import { HeadlineStats, ProficienciesBox, SavingThrowsBox, SensesBox, SheetBox, SkillsBox } from './SheetStats';
@@ -68,7 +71,7 @@ export interface PortraitActions {
 
 // The character sheet, laid out like a paper one, stacking hit points and conditions first on narrow screens.
 // Hover definitions are off here (data-no-terms), so rules words open in the side panel through SheetTerm instead.
-export function CharacterSheet({ character, canEdit, isOwner, stateError, onStateChange, onRested, portrait }: {
+export function CharacterSheet({ character, canEdit, isOwner, stateError, onStateChange, onRested, onCharacterChange, portrait }: {
   character: CharacterSummary,
   // The owner, the admin or the GM: may change the play state.
   canEdit: boolean,
@@ -78,6 +81,8 @@ export function CharacterSheet({ character, canEdit, isOwner, stateError, onStat
   onStateChange: PlayChange,
   // The play state after a short or long rest.
   onRested: (state: PlayState) => void,
+  // Merges server-made changes into the character, such as its spells after preparing or using a scroll.
+  onCharacterChange: (changes: Partial<CharacterSummary>) => void,
   // Makes the header portrait clickable, which is otherwise just a picture.
   portrait?: PortraitActions,
 }) {
@@ -96,11 +101,31 @@ export function CharacterSheet({ character, canEdit, isOwner, stateError, onStat
   const play = { state, canEdit, onChange: onStateChange };
   // The one side panel open beside the sheet, if any: opening another replaces it.
   // A feature's or spell's rules text is one of them.
-  const [panel, setPanel] = useState<'short' | 'long' | 'conditions' | 'defenses' | SheetInfo | null>(null);
+  // Scroll panels are `scroll:<id>`.
+  const [panel, setPanel] = useState<'short' | 'long' | 'conditions' | 'defenses' | 'prepare' | 'give-scroll' | `scroll:${string}` | SheetInfo | null>(null);
   const info = panel && typeof panel === 'object' ? panel : null;
   const openInfo = info?.id ?? null;
   const infoActions = useMemo(() => ({ openInfo, onInfo: setPanel }), [openInfo]);
   const restProps = { characterId: character.id, state, onRested, onClose: () => setPanel(null) };
+
+  // Spell scrolls, for the owner, admin and GM of a campaign character; the party and the sandbox have none.
+  const showsScrolls = !!character.campaignId && character.access !== 'party';
+  const [scrolls, setScrolls] = useState<CharacterScrolls | null | 'failed'>(null);
+  const loadScrolls = useCallback(() => {
+    if (!showsScrolls) return;
+    getCharacterScrolls(character.id).then(setScrolls).catch(() => setScrolls('failed'));
+  }, [character.id, showsScrolls]);
+  useEffect(() => { loadScrolls(); }, [loadScrolls]);
+  // The scroll as it was when its panel opened, so the panel can show its result after the scroll leaves the list.
+  const [scrollSnapshot, setScrollSnapshot] = useState<SpellScroll | null>(null);
+  const openScrollId = typeof panel === 'string' && panel.startsWith('scroll:') ? panel.slice('scroll:'.length) : null;
+  const openScroll = openScrollId === null ? null
+    : (scrolls && scrolls !== 'failed' ? scrolls.scrolls.find(s => s.id === openScrollId) : undefined)
+      ?? (scrollSnapshot?.id === openScrollId ? scrollSnapshot : null);
+  const openScrollPanel = (id: string) => {
+    setScrollSnapshot(scrolls && scrolls !== 'failed' ? scrolls.scrolls.find(s => s.id === id) ?? null : null);
+    setPanel(`scroll:${id}`);
+  };
 
   return (
     <SheetInfoContext.Provider value={infoActions}>
@@ -149,6 +174,20 @@ export function CharacterSheet({ character, canEdit, isOwner, stateError, onStat
         <ConditionsDialog state={state} canEdit={canEdit} onChange={onStateChange} onClose={() => setPanel(null)} />
       )}
       {info && <InfoPanel key={info.id} info={info} onClose={() => setPanel(null)} />}
+      {panel === 'prepare' && (
+        <PrepareSpellsPanel characterId={character.id} className={identity?.class ?? null} canEdit={canEdit}
+          onSaved={onCharacterChange} onClose={() => setPanel(null)} />
+      )}
+      {panel === 'give-scroll' && (
+        <GiveScrollPanel characterId={character.id} characterName={character.name}
+          classId={typeof character.draft.class === 'string' ? character.draft.class : null} className={identity?.class ?? null}
+          onGiven={loadScrolls} onClose={() => setPanel(null)} />
+      )}
+      {openScroll && scrolls && scrolls !== 'failed' && (
+        <UseScrollPanel key={openScroll.id} scroll={openScroll} approvalRequired={scrolls.approvalRequired}
+          keepsSpellbook={character.spellPreparation?.mode === 'spellbook'} spellcastingAbility={stats?.spellcasting?.ability ?? null}
+          onUsed={onCharacterChange} onChanged={loadScrolls} onClose={() => setPanel(null)} />
+      )}
       {portrait?.error && <p className="setting-error" role="alert">{portrait.error}</p>}
 
       <div className="sheet-grid">
@@ -185,7 +224,11 @@ export function CharacterSheet({ character, canEdit, isOwner, stateError, onStat
         </div>
 
         <DetailsPanel character={character} canEdit={canEdit} onChange={onStateChange} error={stateError}
-          openInfo={openInfo} onInfo={setPanel} />
+          openInfo={openInfo} onInfo={setPanel} onPrepare={() => setPanel('prepare')}
+          inventory={{
+            scrolls: showsScrolls ? scrolls ?? 'loading' : null, isOwner,
+            onUseScroll: openScrollPanel, onGiveScroll: () => setPanel('give-scroll'), onScrollsChanged: loadScrolls,
+          }} />
       </div>
     </article>
     </SheetInfoContext.Provider>

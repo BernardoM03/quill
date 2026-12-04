@@ -8,6 +8,7 @@ import { AbilityIncreaseField } from './AbilityIncreaseField';
 import { activeChoices } from './activeChoices';
 import { RulesText } from '../RulesText';
 import { ChoiceField, PickCarousel } from './PickCard';
+import { SpellChoiceField } from './SpellChoiceField';
 
 // The class step, showing one allowed class at a time at the starting level.
 // Each card loads the class's features, subclass and choices from the server.
@@ -49,6 +50,9 @@ export function ClassStep({ campaignId, level, classes, selected, choices, taken
 
   const field = (choice: CharacterChoice) => choice.kind === 'abilityIncrease' ? (
     <AbilityIncreaseField key={choice.id} choice={choice} field={`classChoice:${choice.id}`} value={choices[choice.id]}
+      onChoose={onChoose} errors={errorsFor(`classChoice:${choice.id}`)} />
+  ) : choice.kind === 'spells' ? (
+    <SpellChoiceField key={choice.id} choice={choice} value={choices[choice.id]}
       onChoose={onChoose} errors={errorsFor(`classChoice:${choice.id}`)} />
   ) : (
     <ChoiceField key={choice.id} choice={choice} field={`classChoice:${choice.id}`} value={choices[choice.id]}

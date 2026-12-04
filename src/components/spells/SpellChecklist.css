@@ -1,0 +1,151 @@
+/* ---- Spell checklist (SpellChecklist.tsx): the wizard's spell choices and the sheet's Prepare Spells ---- */
+
+.spell-checklist {
+  margin: 0.5rem 0;
+  text-align: left;
+}
+
+.spell-checklist__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin-bottom: 0.5rem;
+}
+
+.spell-checklist__count {
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+  color: var(--text-h);
+  font-variant-numeric: tabular-nums;
+}
+
+.spell-checklist__count--full {
+  color: var(--accent);
+}
+
+.spell-checklist__search {
+  flex: 1 1 10rem;
+  min-width: 0;
+}
+
+.spell-checklist__only {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: var(--fs-sm);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.spell-checklist__only input,
+.spell-checklist__name input {
+  accent-color: var(--accent);
+}
+
+.spell-checklist__empty {
+  margin: 0.5rem 0;
+  font-size: var(--fs-sm);
+}
+
+.spell-checklist__group + .spell-checklist__group {
+  margin-top: 0.75rem;
+}
+
+.spell-checklist__level {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin: 0 0 0.25rem;
+  padding-bottom: 0.2rem;
+  border-bottom: 1px solid var(--border);
+  font-family: var(--sans);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-regular);
+  letter-spacing: var(--ls-caps);
+  text-transform: uppercase;
+  color: var(--text-h);
+}
+
+.spell-checklist__level-count {
+  letter-spacing: var(--ls-normal);
+  text-transform: none;
+  color: var(--text);
+}
+
+.spell-checklist__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.spell-checklist__item {
+  padding: 0.15rem 0.25rem;
+}
+
+.spell-checklist__item--on {
+  background: var(--accent-bg);
+}
+
+.spell-checklist__row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 1.9rem;
+}
+
+.spell-checklist__name {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: var(--fs-base);
+  color: var(--text-h);
+  cursor: pointer;
+}
+
+.spell-checklist__name:has(input:disabled) {
+  cursor: default;
+}
+
+.spell-checklist__item:not(.spell-checklist__item--on) .spell-checklist__name:has(input:disabled) {
+  opacity: 0.55;
+}
+
+.spell-checklist__tags {
+  flex: none;
+  font-size: var(--fs-xs);
+  color: var(--text);
+}
+
+.spell-checklist__more {
+  flex: none;
+  width: 1.6rem;
+  height: 1.6rem;
+  padding: 0;
+  font: inherit;
+  font-size: var(--fs-md);
+  line-height: 1;
+  color: var(--text);
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 0;
+  cursor: pointer;
+}
+
+.spell-checklist__more:hover,
+.spell-checklist__more:focus-visible {
+  color: var(--text-h);
+  border-color: var(--accent);
+  outline: none;
+}
+
+.spell-checklist__text {
+  margin: 0.25rem 0 0.4rem 1.6rem;
+  font-size: var(--fs-sm);
+}
+
+.spell-checklist__text p {
+  margin: 0 0 0.4rem;
+}

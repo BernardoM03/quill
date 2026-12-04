@@ -4,6 +4,7 @@ from server.rules import packs
 from server.rules.choices import ABILITY_NAMES
 from server.rules.classes import column_value, proficiency_names, scaling_value
 from server.rules.common import is_whole_number
+from server.rules.spellcasting import SPELLBOOK_CHOICE, always_prepared_ids, caster, spellbook_ids
 
 # The sheet at the table: stats derived from the build, and play state that changes during a session.
 # Play state lives in the sheet's play part (sheet.schema.json $defs.play), and nothing derived is stored.
@@ -227,23 +228,72 @@ def _duration(duration):
         return _DURATION_LABELS[unit]
     return f"{duration.get('value', 1)} {_unit_label(unit)}".strip() if unit else None
 
-def _spell_view(spell):
+def spell_view(spell):
     return {'id': spell['id'], 'name': spell['name'], 'level': spell.get('level', 0), 'school': spell.get('school'),
             'castingTime': _casting_time(spell.get('castingTime')), 'range': _range(spell.get('range')),
             'duration': _duration(spell.get('duration')),
             'concentration': bool(spell.get('concentration')), 'ritual': bool(spell.get('ritual')),
             'description': spell.get('shortDescription') or spell.get('description') or ''}
 
-# Spells picked in any wizard choice, ordered by level then name.
-def sheet_spells(build):
+def class_column(cls, level):
+    return lambda name: column_value(cls, name, level)
+
+# The class's Spellcasting at this level (server/rules/spellcasting.py caster), or None.
+def character_caster(build, level):
+    cls = _lookup('classes', build.get('class'))
+    return caster(cls, level, class_column(cls, level)) if cls else None
+
+def character_always_prepared(build, level):
+    return always_prepared_ids(_lookup('classes', build.get('class')), _subclass_of(build), level,
+                               build.get('classChoices') or {})
+
+# What the sheet's Prepare Spells checklist needs to show without loading the options:
+# {mode, limit, preparedCount, maxLevel} for a class that prepares spells, else None.
+def spell_preparation(build, level, play):
+    info = character_caster(build, level)
+    if not info or info['mode'] not in ('daily', 'spellbook'):
+        return None
+    # A spell a feature later keeps prepared (a subclass gained since) doesn't count against the limit.
+    always = character_always_prepared(build, level)
+    counted = [spell_id for spell_id in play.get('preparedSpells') or [] if spell_id not in always]
+    return {'mode': info['mode'], 'limit': info['prepared'], 'preparedCount': len(counted), 'maxLevel': info['maxLevel']}
+
+# The sheet's spell list, ordered by level then name. Each spell is flagged:
+#   prepared:       castable now: a cantrip, a known spell, one from a feat or species, always prepared, or prepared today.
+#   alwaysPrepared: kept prepared by a feature, not counted against the limit.
+#   inSpellbook:    in a wizard's spellbook, whether prepared or not.
+# Unprepared spells appear only when they're in the spellbook; the rest of a class list is in the Prepare Spells options.
+def sheet_spells(build, level=1, play=None):
+    play = play or {}
     spells = packs.collection('spells')
-    spell_ids = set()
+    info = character_caster(build, level)
+    mode = info['mode'] if info else None
+    views = {}
+
+    def add(spell_id, **flags):
+        if spell_id not in spells:
+            return
+        view = views.setdefault(spell_id, {**spell_view(spells[spell_id]),
+                                           'prepared': False, 'alwaysPrepared': False, 'inSpellbook': False})
+        view.update({flag: True for flag, on in flags.items() if on})
+
     for key in PICK_KEYS:
-        for value in (build.get(key) or {}).values():
+        for choice_id, value in (build.get(key) or {}).items():
             for pick in value if isinstance(value, list) else [value]:
-                if isinstance(pick, str) and pick in spells:
-                    spell_ids.add(pick)
-    return sorted((_spell_view(spells[spell_id]) for spell_id in spell_ids), key=lambda view: (view['level'], view['name']))
+                if key == 'classChoices' and choice_id == SPELLBOOK_CHOICE:
+                    continue
+                add(pick, prepared=True)
+    book = set(spellbook_ids(build.get('classChoices') or {}, play)) if mode == 'spellbook' else set()
+    for spell_id in book:
+        add(spell_id, inSpellbook=True)
+    for spell_id in character_always_prepared(build, level):
+        add(spell_id, prepared=True, alwaysPrepared=True)
+    if mode in ('daily', 'spellbook'):
+        for spell_id in play.get('preparedSpells') or []:
+            if mode == 'daily' or spell_id in book:
+                add(spell_id, prepared=True)
+    return sorted((view for view in views.values() if view['prepared'] or view['inSpellbook']),
+                  key=lambda view: (view['level'], view['name']))
 
 # The species' traits and the class's and subclass's features up to this level.
 # Only each feature's own effects count, not those of options it offers (such as an Eldritch Invocation's speed).

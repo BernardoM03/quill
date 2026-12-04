@@ -1,8 +1,6 @@
-# Quill System Guide
+ # Quill System Guide
 
-How Quill is built, why it is built that way, and how it looks. Each chapter stands alone;
-file references are `path:line` from the repo root. Anything marked **Planned** does not
-exist in the code yet.
+This System Guide Documents covers the technical and creative implemenatation of Quill.
 
 | # | Chapter | Status |
 |---|---|---|
@@ -16,90 +14,76 @@ exist in the code yet.
 
 ---
 
-## Chapter 1 — Architecture & Tech Stack
+## Chapter 1. Architecture & Tech Stack
 
-Quill is a React single-page app that talks to a Flask JSON API over `/api`. The API owns
-every rules decision: it reads game content from JSON packs on disk, checks what players
-submit against the active campaign's rules, and stores the result in one SQLite file. JSON
-Schema files define the shape of both the packs and the JSON records the database stores.
+Quill is intended to be a GM-configurable D&D 5.5e companion app to use to host character sheets and campaign information, alongside a variety of campaign and worldbuilding tools. The Frontend is designed as a React app. It talks to a Backend Python Flask JSON API over `/api`. This backend controls every rules decision, reads game content from JSON packs on disk, checks what players submit against the active campaign's rules, and stores the result in one SQLite database. JSON Schema files define the shape of both the content packs that hold SRD content and the JSON records the database stores.
 
 ### 1.1 Stack
 
 | Layer | Technology | Lives in | Job |
 |---|---|---|---|
-| Content | JSON files, one folder per pack | `packs/<pack-id>/` | Game content: classes, spells, species, ... |
-| Shape | JSON Schema, draft 2020-12 | `schemas/`, `schemas/records/` | Defines what a pack file or stored record may contain |
+| Content | JSON files | `packs/<pack-id>/` | Game content: classes, spells, species, ... |
+| Shape | JSON Schema | `schemas/`, `schemas/records/` | Defines what a pack file or stored record may contain |
 | API | Python 3, Flask | `server/` | HTTP routes, sessions, access checks |
 | Rules engine | Python, no framework | `server/rules/` | Decides what a character may be built from and whether a build is valid |
 | Storage | SQLite (`sqlite3` from the Python standard library) | `data/quill.db` | Users, campaigns, characters, drafts, maps |
 | Images | Pillow | `server/portraits.py`, `server/maps.py` | Re-encodes portrait and map uploads; finds a map image's outline |
 | UI | React 19, React Router 7, TypeScript | `src/` | Pages, the creation wizard, the sheet |
 | HTTP client | axios | `src/api/` | One function per API call |
-| Build / dev server | Vite 8 | `vite.config.ts` | Serves the UI in development, bundles it for release |
-| Tooling | Node 24, ajv, json-schema-to-typescript | `scripts/` | Pack validation, reference checks, type generation |
 
 Python dependencies are in `requirements.txt` (`flask`, `pillow`, `jsonschema`); JavaScript
 dependencies are in `package.json`.
-
-*JSON Schema* is a JSON document that describes the allowed shape of other JSON (required
-fields, types, enums). Quill uses it as the single definition of each data shape: the
-server validates against it and the TypeScript types are generated from it.
 
 ### 1.2 Repo map
 
 ```
 quill/
-├── packs/                 Content packs. Server-only: never served as static files.
-│   └── srd-5.2/           SRD 5.2.1. pack.json is the manifest; one file per collection.
-├── schemas/               JSON Schemas for pack files (class, spell, species, ...).
-│   └── records/           JSON Schemas for records stored in SQLite (draft, sheet, campaign-settings, hex).
-├── server/                Flask API.
-│   ├── __init__.py        App factory: config, cookies, global rate limit, blueprint registration.
-│   ├── __main__.py        Entry point: `python -m server`.
-│   ├── access.py          Access-level decorators every route must carry.
-│   ├── config.py          Reads config.toml and QUILL_* environment variables.
-│   ├── db.py              Connection helper and the migration list.
-│   ├── records.py         Validates stored records against schemas/records/.
-│   ├── helpers.py         JSON errors, ETag responses, name cleaning, session sign-in.
-│   ├── ratelimit.py       In-memory sliding-window rate limits.
-│   ├── portraits.py       Portrait decoding and re-encoding.
+├── packs/                   Content packs
+│   └── srd-5.2/             SRD 5.2.1.
+├── schemas/                 JSON Schemas for pack files (class, spell, species, ...).
+│   └── records/             JSON Schemas for records stored in SQLite (draft, sheet, campaign-settings, hex).
+├── server/                  Flask API.
+│   ├── __init__.py          App factory: config, cookies, global rate limit, blueprint registration.
+│   ├── __main__.py          Entry point: `python -m server`.
+│   ├── access.py            Access-level decorators that every route carries.
+│   ├── config.py            Reads config.toml and QUILL_* environment variables.
+│   ├── db.py                Connection helper and the migration list.
+│   ├── records.py           Validates stored records against schemas/records/.
+│   ├── helpers.py           JSON errors, ETag responses, name cleaning, session sign-in.
+│   ├── ratelimit.py         In-memory sliding-window rate limits.
+│   ├── portraits.py         Portrait decoding and re-encoding.
 │   ├── campaign_content.py  Reads and writes a campaign's allowed-content tables.
-│   ├── routes/            One blueprint per resource (auth, campaigns, characters, drafts, ...).
-│   └── rules/             Rules engine (Chapter 5).
-├── src/                   React app.
-│   ├── main.tsx           Router: every page and its URL.
-│   ├── routes/            One component per page.
-│   ├── components/        Shared and feature components (wizard steps, sheet, settings, portrait, maps).
-│   ├── api/               axios client and one module per API resource.
-│   ├── datatypes/         Hand-written response types; generated/ holds record types.
-│   └── packs/             Pack loader, React hooks, and generated/ pack types.
-├── scripts/               Node tooling: validate-packs, check-refs, gen-pack-types, dev-api.
-├── data/                  Created at first run; git-ignored. quill.db and secret_key.
-├── documents/             Project documents, including this guide.
-├── config.example.toml    Template for config.toml (git-ignored).
-└── .github/workflows/     CI: validate.yml.
+│   ├── routes/              API routes per resource (auth, campaigns, characters, drafts, ...).
+│   └── rules/               Rules engine (Chapter 5).
+├── src/                     React app.
+│   ├── main.tsx             Router
+│   ├── routes/              Route Components
+│   ├── components/          Shared feature components (wizard steps, sheet, settings, portrait, maps).
+│   ├── api/                 HTTP axios client
+│   ├── datatypes/           Response types;
+│   └── packs/               Pack loader, React hooks, and generated/ pack types.
+├── scripts/                 Node tooling: validate-packs, check-refs, gen-pack-types, dev-api.
+├── data/                    Created at first run; git-ignored. quill.db and secret_key.
+├── documents/               Project documents, including this guide.
+├── config.example.toml      Template for config.toml (git-ignored).
+└── .github/workflows/       CI pipeline
 ```
 
-### 1.3 Three kinds of data
+### 1.3 Data Types
 
-Quill keeps three kinds of data, and each has a different source of truth and a different
-check.
+Quill keeps three kinds of data, and each has a different source of truth and a different check.
 
-| Kind | Example | Stored in | Shape defined by | Checked by | Checked when |
-|---|---|---|---|---|---|
-| **Pack content** | `srd-5.2:spell/fireball` | `packs/<id>/<collection>.json` | `schemas/<kind>.schema.json` | `npm run validate` (ajv), `npm run check-refs` | Before commit, and in CI (`validate` only) |
-| **Records** | A draft, a sheet | JSON text columns in SQLite | `schemas/records/*.schema.json` | `server/records.py:35` `record_problems` | Every write of a draft or sheet |
-| **Rows** | A user, a membership, an invite | SQLite tables | `MIGRATIONS` in `server/db.py:9` | SQLite constraints (`CHECK`, `FOREIGN KEY`, `UNIQUE`) | Every write |
+| Kind | Example | Stored in | Definition |
+|---|---|---|---|
+| **Pack content** | `srd-5.2:spell/fireball` | `packs/<id>/<collection>.json` | `schemas/<kind>.schema.json` |
+| **Records** | A draft, a sheet | JSON text columns in SQLite | `schemas/records/*.schema.json` |
+| **Rows** | Users, Membership, Invites | SQLite tables | `MIGRATIONS` in `server/db.py:9` |
 
-Records are JSON stored inside a row: `character_drafts.draft`, `characters.sheet` and
-`campaigns.settings`. Each has a `CHECK (json_valid(...))` constraint in SQL, and the draft
-and sheet are also validated against their schema before they are written
-(`server/routes/drafts.py:53`, `server/routes/characters.py:114`). Campaign rules are
-checked by a smaller checker that reads the same schema file (`server/rules/settings.py:15`;
-Chapter 3).
+Records are JSON that are stored inside a row: `character_drafts.draft`, `characters.sheet` and`campaigns.settings`. Each has a `CHECK (json_valid(...))` constraint in SQL, and the draft and sheet are also validated against their schema before they are written (`server/routes/drafts.py:53`, `server/routes/characters.py:114`). 
 
-The server does not validate pack files when it loads them. It trusts that `npm run
-validate` passed, and only refuses duplicate ids across packs (`server/rules/packs.py:54`).
+Campaign rules are checked by a smaller checker that reads the same schema file (`server/rules/settings.py:15`; Chapter 3).
+
+The server does not validate pack files when it loads them. It trusts that `npm run validate` passed, and only refuses duplicate ids across packs (`server/rules/packs.py:54`).
 
 Schemas:
 [`pack.schema.json`](../schemas/pack.schema.json) ·
@@ -114,20 +98,19 @@ Schemas:
 ```
  Browser  ─ React page (src/routes/*) ─► src/api/*.ts ─► apiClient, baseURL "/api"
     │                                                    src/api/client.ts:4
-    │  same-origin request, session cookie attached
+    │ 
     ▼
  Vite dev server :5173 ─ proxy "/api" ─► http://localhost:5174        (development only)
     │                                    vite.config.ts:58
     ▼
- Flask app (server/__init__.py create_app)
-    │  1. Host header must be localhost or 127.0.0.1          :39
-    │  2. Body over 1 MB → 413                                :41
-    │  3. Global rate limit, 300 requests / 60 s per IP       :11, :45
-    │  4. Load the signed-in user into g.user                 :52
+ Flask app
+    │  1. Body over 1 MB → 413                                :41
+    │  2. Global rate limit, 300 requests / 60 s per IP       :11, :45
+    │  3. Load the signed-in user into g.user                 :52
     ▼
  Route in server/routes/*.py
-    │  5. Access decorator: @public / @require_login / @require_member / @require_admin
-    │  6. Per-route rate limit where the route has one (@limit)
+    │  4. Access decorator: @public / @require_login / @require_member / @require_admin
+    │  5. Per-route rate limit where the route has one (@limit)
     │
     ├─► Rules engine  server/rules/*.py ──► pack cache  server/rules/packs.py ──► packs/*/*.json
     ├─► Record check  server/records.py ──► schemas/records/*.schema.json
@@ -141,30 +124,21 @@ Schemas:
  Browser
 ```
 
-*Flask* is a Python web framework: a function decorated with `@bp.get('/path')` handles
-that URL. A *blueprint* is a group of such routes registered together. A *decorator* is a
-line starting with `@` that wraps a function to add behaviour before or after it runs.
-
 #### Traced: saving a draft
 
-`PUT /api/drafts/<id>` runs each time the wizard saves progress.
+`PUT /api/drafts/<id>` runs each time the character wizard saves progress.
 
 | Step | What happens | Where |
 |---|---|---|
-| 1 | The wizard calls `saveDraft(id, saved)` | `src/api/drafts.ts:37` |
+| 1 | The character wizard calls `saveDraft(id, saved)` | `src/api/drafts.ts:37` |
 | 2 | Vite forwards `/api/drafts/<id>` to Flask | `vite.config.ts:58` |
-| 3 | `before_api_request` counts the hit and loads `g.user` | `server/__init__.py:45` |
-| 4 | `@require_login` answers 401 if there is no user | `server/access.py:21` |
-| 5 | `put_draft` looks up the draft, scoped to its owner | `server/routes/drafts.py:172` |
-| 6 | `clean_draft` fills missing fields, drops empty choices, validates against `draft.schema.json`, enforces 32 KB | `server/routes/drafts.py:34` |
+| 3 | `before_api_request` counts the call and loads `g.user` | `server/__init__.py:45` |
+| 4 | `@require_login` checks user.  (Returns 401 if no user) | `server/access.py:21` |
+| 5 | `put_draft` looks up the draft for the user | `server/routes/drafts.py:172` |
+| 6 | `clean_draft` fills missing fields, drops empty choices, validates against `draft.schema.json` | `server/routes/drafts.py:34` |
 | 7 | `creation_setting` confirms the player may make characters in that campaign | `server/routes/characters.py:31` |
 | 8 | The update runs in a transaction (`with conn:`); moving the draft to another campaign clears its rolls | `server/routes/drafts.py:186` |
 
-A draft save checks shape only. Rules checks run on `POST /api/characters/validate`
-(`server/routes/characters.py:198`) and again on create (`server/routes/characters.py:220`),
-which calls `check_draft` (`server/rules/characters.py:247`) and refuses the write if it
-returns errors. The browser never decides what is allowed
-(`server/rules/characters.py:1`).
 
 ### 1.5 Backend
 
@@ -210,6 +184,8 @@ exists. Chapter 2 covers the permission rules in full.
 | `campaigns` | Campaign CRUD, members, rules and allowed content |
 | `invites` | Invite links: create, check, accept, revoke |
 | `characters` | Wizard options, validation, create, sheet edits, rolls, portraits |
+| `spellcasting` | The sheet's Prepare Spells checklist: options and saving today's prepared spells |
+| `scrolls` | Spell scrolls: the GM gives them; players cast or copy them, with optional GM approval |
 | `drafts` | Draft CRUD and ability rolls |
 | `rules` | `/rules`: default rules and limits |
 | `packs` | Pack manifests and collections |
@@ -251,6 +227,8 @@ request. Chapter 5 covers how it reads pack data.
 | `scores.py` | Ability score layers: base, increases, score, current |
 | `details.py` | Description fields and alignment, read from `records/common.schema.json`; custom question answers |
 | `spells.py` | Spell-list rules (classes left without cantrips) |
+| `spellcasting.py` | How a class gets spells: wizard choices (cantrips, known or spellbook spells), always-prepared spells, what can be prepared |
+| `scrolls.py` | What a character may do with a Spell Scroll: cast it (on the class list) or copy it into a spellbook (Wizard) |
 
 ### 1.6 Packs at runtime
 
@@ -302,6 +280,7 @@ separate database server. Quill's file is `data/quill.db`, created on first run.
 | `character_drafts` | `draft` JSON, wizard `step`, server-made `rolls` | 7, 8 |
 | `campaign_content_limits` | Which collections a campaign limits | 9 |
 | `campaign_content` | The allowed entry ids in a limited collection | 9 |
+| `character_scrolls` | Spell scrolls the GM gave a character: held, pending GM approval, or used | 16 |
 
 Characters and drafts in a campaign reference the owner's membership row with
 `ON DELETE CASCADE`, so removing a player from a campaign removes their characters and

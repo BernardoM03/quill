@@ -1936,3 +1936,117 @@
 .sheet-hp__title {
   align-self: end;
 }
+
+/* ---- Prepared spells (Spells tab) ---- */
+
+.details-prepare {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 0.75rem;
+  margin: 0 0 0.8rem;
+  padding: 0.4rem 0.6rem;
+  font-size: var(--fs-sm);
+  border-left: 2px solid var(--accent);
+  background: var(--accent-bg);
+}
+
+.details-prepare strong {
+  color: var(--text-h);
+  font-variant-numeric: tabular-nums;
+}
+
+.details-prepare strong.details-prepare--over {
+  color: var(--danger);
+}
+
+/* A spellbook spell that isn't prepared today. */
+.details-table__row--muted td {
+  opacity: 0.6;
+}
+
+/* ---- Spell scrolls (Inventory tab, InventoryTab.tsx) ---- */
+
+.details-section__title .details-section__aside:has(.scroll-list__give) {
+  margin-left: auto;
+}
+
+.scroll-list__give {
+  font-size: var(--fs-xs);
+  letter-spacing: var(--ls-normal);
+  text-transform: none;
+}
+
+.scroll-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.scroll-list__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.45rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.scroll-list__info {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.scroll-list__name {
+  color: var(--text-h);
+}
+
+.scroll-list__actions {
+  display: flex;
+  flex: none;
+  gap: 0.4rem;
+}
+
+/* ---- Give Spell Scroll panel (ScrollPanels.tsx) ---- */
+
+.scroll-give__filters {
+  display: flex;
+  gap: 0.5rem;
+  margin: 0.5rem 0;
+}
+
+.scroll-give__search {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.scroll-give__list {
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.scroll-give__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.3rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.scroll-give__name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  color: var(--text-h);
+}
+
+.scroll-give__meta {
+  font-size: var(--fs-xs);
+  color: var(--text);
+}

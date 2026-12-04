@@ -109,6 +109,14 @@ export interface Play {
   featureUses?: {
     [k: string]: number;
   };
+  /**
+   * @maxItems 50
+   */
+  preparedSpells?: string[];
+  /**
+   * @maxItems 200
+   */
+  learnedSpells?: string[];
   deathSaves?: {
     successes: number;
     failures: number;

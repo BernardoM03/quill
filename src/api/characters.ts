@@ -145,6 +145,9 @@ export interface ChoiceOption {
     label: string,
     description?: string,
     grants?: GrantedFeature[],
+    // Spells from a class list carry their level (0 for a cantrip) and school.
+    level?: number,
+    school?: string,
 }
 
 // Something the player decides, already narrowed by the server to what the campaign allows.
@@ -158,7 +161,8 @@ export interface CharacterChoice {
     // Asked only once this option of that choice is picked.
     condition?: { choice: string, option: string },
     // abilityIncrease choices render as one box per ability, spending points with at most max on one.
-    kind?: 'abilityIncrease',
+    // spells choices (the Spellcasting feature's cantrips, spellbook or known spells) render as a checklist.
+    kind?: 'abilityIncrease' | 'spells',
     abilities?: string[],
     points?: number,
     max?: number,
@@ -455,6 +459,21 @@ export interface SheetSpell {
     concentration: boolean,
     ritual: boolean,
     description: string,
+    // Castable now: a cantrip, a known spell, one kept prepared by a feature, or one prepared today.
+    prepared: boolean,
+    // Kept prepared by a feature (domain spells, Divine Smite), not counted against the limit.
+    alwaysPrepared: boolean,
+    // In a wizard's spellbook, prepared or not.
+    inSpellbook: boolean,
+}
+
+// For classes that prepare spells after rests. daily: from the whole class list; spellbook: from the spellbook.
+export interface SpellPreparation {
+    mode: 'daily' | 'spellbook',
+    limit: number,
+    preparedCount: number,
+    // The highest spell level the character has slots for.
+    maxLevel: number,
 }
 
 // Only the fields that changed, with spentSlots and featureUses merged by key.
@@ -505,6 +524,8 @@ export interface CharacterSummary {
     state: PlayState,
     features: SheetFeature[],
     spells: SheetSpell[],
+    // Null for classes that don't prepare spells after rests (and non-casters).
+    spellPreparation: SpellPreparation | null,
     id: string,
     name: string,
     isActive: boolean,
