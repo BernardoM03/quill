@@ -14,9 +14,9 @@
 }
 
 .campaign-card__title {
-  font-family: var(--sans);
+  font-family: var(--serif);
   font-size: var(--fs-lg);
-  font-weight: var(--fw-medium);
+  font-weight: var(--fw-semibold);
   color: var(--text-h);
   margin: 0 0 4px;
   letter-spacing: var(--ls-tight);

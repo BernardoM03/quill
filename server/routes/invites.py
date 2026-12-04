@@ -22,8 +22,6 @@ def hash_token(token):
     return hashlib.sha256(token.encode()).hexdigest()
 
 # Spends one use of the invite and returns its campaign id, or None if the invite isn't active.
-# A single UPDATE means two people racing for the last use can't both get it.
-# Call inside a transaction so a later failure gives the use back.
 def claim_invite(conn, token):
     row = conn.execute(
         'UPDATE invites SET use_count = use_count + 1 WHERE token_hash = ? AND revoked_at IS NULL '

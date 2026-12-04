@@ -27,10 +27,9 @@ def user_json(user):
             'isAdmin': bool(user['is_admin'])}
 
 # Body: {token, username, password, displayName?}.
-# Sign-up is invite-only and always makes a player; admins are never created through the web.
 @bp.post('/signup')
 @public
-@limit('signup', 5, 60 * 60)
+@limit('signup', 5, 60 * 60) # Limit sign-ups per IP to 5 per hour, so a single IP can't guess many tokens
 def signup():
     content = json_body()
     if content is None:
@@ -99,7 +98,6 @@ def login():
             'SELECT * FROM users WHERE username = ? AND deleted_at IS NULL', (username,)
         ).fetchone()
     has_password = user is not None and bool(user['password_hash'])
-    # Always run the hash check so response time doesn't reveal whether the account exists.
     password_ok = check_password_hash(user['password_hash'] if has_password else DUMMY_PASSWORD_HASH, password)
     if not (has_password and password_ok):
         return error('Wrong username or password.', 401)

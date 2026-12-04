@@ -50,7 +50,7 @@ textarea.map-input {
 /* ---- Add map dialog ---- */
 
 .add-map {
-  width: min(460px, calc(100vw - 32px));
+  width: min(calc(460px * var(--ui-scale)), calc(100vw - 32px));
 }
 
 .add-map__fields {
@@ -100,7 +100,7 @@ textarea.map-input {
    the page's border where the screen is wide enough for that and over the page's edge where
    it isn't. The map keeps its size either way. */
 .map-view .side-panel {
-  --side-panel-width: min(380px, calc(100vw - 2rem));
+  --side-panel-width: min(calc(380px * var(--ui-scale)), calc(100vw - 2rem));
   position: fixed;
   top: 1rem;
   right: 1rem;

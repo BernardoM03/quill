@@ -5,7 +5,8 @@ import { apiClient } from "./client";
 
 export type { AbilityRoll, ChoicePicks, ScoreAdjustment };
 
-export const CHARACTER_NAME_MAX_LENGTH = 64;
+// Matches server/helpers.py, so a name fits the sheet header on one line.
+export const CHARACTER_NAME_MAX_LENGTH = 32;
 
 // draft is saved but unsubmitted, pending awaits the GM, approved is playable, and rejected was sent back.
 export type CharacterStatus = 'draft' | 'pending' | 'approved' | 'rejected'

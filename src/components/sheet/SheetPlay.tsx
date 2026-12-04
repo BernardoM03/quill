@@ -3,6 +3,7 @@ import { useState } from 'react';
 import type { PlayState, SheetStats, StatePatch } from '../../api/characters';
 import { defenseRows, type DefenseEntry } from './defenses';
 import { useCollection } from '../../packs/usePacks';
+import { Glyph } from '../Glyph';
 import { SheetBox } from './SheetStats';
 import { SheetTerm } from './SheetTerm';
 import '../RulesText.css';
@@ -90,8 +91,35 @@ function HealDamage({ currentHp, maxHp, tempHp, onChange }: {
   );
 }
 
+const NO_DEATH_SAVES: PlayState['deathSaves'] = { successes: 0, failures: 0 };
+
+// At 0 hit points: a skull beside failure and success ticks, in place of the numbers.
+function DeathSaves({ state, canEdit, onChange }: PlayProps) {
+  const saves = state.deathSaves;
+  const set = (deathSaves: PlayState['deathSaves']) => onChange({ deathSaves }, { deathSaves });
+  return (
+    <div className="sheet-death">
+      <h2 className="sheet-hp__title"><SheetTerm term="Death Saving Throw">Death Saves</SheetTerm></h2>
+      <Glyph name="skull" size={36} className="sheet-death__icon" />
+      <div className="sheet-death__rows">
+        <div className="sheet-death__row">
+          <span className="sheet-hp__label">Failures</span>
+          <Pips label="Death save failures" total={3} filled={saves.failures} disabled={!canEdit} tone="danger"
+            onChange={failures => set({ ...saves, failures })} />
+        </div>
+        <div className="sheet-death__row">
+          <span className="sheet-hp__label">Successes</span>
+          <Pips label="Death save successes" total={3} filled={saves.successes} disabled={!canEdit} tone="good"
+            onChange={successes => set({ ...saves, successes })} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // Hit points with heal and damage controls, then current over max and temporary.
 // Current and temporary are editable, while the maximum is derived.
+// At 0 the numbers give way to death saves, which reset once hit points come back.
 export function HitPointsBox({ state, canEdit, onChange }: PlayProps) {
   const { currentHp, maxHp } = state;
   if (currentHp == null || maxHp == null) {
@@ -102,17 +130,24 @@ export function HitPointsBox({ state, canEdit, onChange }: PlayProps) {
     );
   }
   const overridden = state.maxHpOverride != null;
+  const hasSaves = state.deathSaves.successes > 0 || state.deathSaves.failures > 0;
+  // The server resets death saves too; this keeps the sheet in step without waiting for it.
+  const change: PlayChange = (next, patch) => (next.currentHp ?? 0) > 0 && hasSaves
+    ? onChange({ ...next, deathSaves: NO_DEATH_SAVES }, patch)
+    : onChange(next, patch);
+  const dying = currentHp === 0;
   return (
-    <section className="sheet-box sheet-box--hp" aria-label="Hit Points">
+    <section className="sheet-box sheet-box--hp" aria-label={dying ? 'Death Saves' : 'Hit Points'}>
       <div className="sheet-hp">
-        {canEdit && <HealDamage currentHp={currentHp} maxHp={maxHp} tempHp={state.tempHp} onChange={onChange} />}
+        {canEdit && <HealDamage currentHp={currentHp} maxHp={maxHp} tempHp={state.tempHp} onChange={change} />}
+        {dying ? <DeathSaves state={state} canEdit={canEdit} onChange={onChange} /> : (
         <div className="sheet-hp__numbers">
           <h2 className="sheet-hp__title"><SheetTerm term="Hit Points">Hit Points</SheetTerm></h2>
           <div className="sheet-hp__part">
             <span className="sheet-hp__label">Current</span>
             {canEdit
               ? <NumberField label="Current hit points" value={currentHp} min={0} max={maxHp} className="sheet-hp__input"
-                  onCommit={n => onChange({ currentHp: n }, { currentHp: n })} />
+                  onCommit={n => change({ currentHp: n }, { currentHp: n })} />
               : <span className="sheet-hp__value">{currentHp}</span>}
           </div>
           <span className="sheet-hp__slash" aria-hidden="true">/</span>
@@ -130,6 +165,7 @@ export function HitPointsBox({ state, canEdit, onChange }: PlayProps) {
               : <span className="sheet-hp__value">{state.tempHp || '--'}</span>}
           </div>
         </div>
+        )}
       </div>
     </section>
   );

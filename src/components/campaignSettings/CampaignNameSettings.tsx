@@ -5,11 +5,18 @@ import { CAMPAIGN_NAME_MAX_LENGTH, createCampaign, updateCampaignName, validateC
 import type { Campaign } from "../../datatypes/campaign";
 import "./CampaignSettings.css";
 import { useReadOnly } from "./ReadOnly";
+import { Glyph } from "../Glyph";
 
-// The campaign name, edited in place via the pencil, with name null while loading.
-// locked blocks saving while other campaign settings are broken.
-// Without a campaignID the input starts open and submitting creates the campaign, then calls onCreated.
-export function CampaignNameSettings({ name, onRenamed, onCreated, locked = false }: { name: string | null; onRenamed: (name: string) => void; onCreated?: (created: Campaign) => void; locked?: boolean }) {
+
+export function CampaignNameSettings(
+        { name, onRenamed, onCreated, locked = false }: { 
+            name: string | null;
+            onRenamed: (name: string) => void;
+            onCreated?: (created: Campaign) => void;
+            locked?: boolean
+        }
+    ){
+
     const { campaignID } = useParams();
     const creating = !campaignID
     const readOnly = useReadOnly()
@@ -30,7 +37,7 @@ export function CampaignNameSettings({ name, onRenamed, onCreated, locked = fals
 
         const newName = validateCampaignName(draft)
         if (!newName) {
-            setError(`Name must be 1–${CAMPAIGN_NAME_MAX_LENGTH} characters with no control characters.`)
+            setError(`Name must be 1–${CAMPAIGN_NAME_MAX_LENGTH} characters and cannot contain control characters.`)
             return
         }
         if (newName === name) {
@@ -46,6 +53,7 @@ export function CampaignNameSettings({ name, onRenamed, onCreated, locked = fals
                 .finally(() => setSaving(false))
             return
         }
+
         updateCampaignName(campaignID as string, newName)
             .then(() => {
                 onRenamed(newName)
@@ -84,9 +92,7 @@ export function CampaignNameSettings({ name, onRenamed, onCreated, locked = fals
                     <h2>{name ?? "Loading..."}</h2>
                     {name !== null && !readOnly && (
                         <button type="button" className="icon-button" aria-label="Edit campaign name" onClick={startEditing}>
-                            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
-                                <path d="M11 2.5l2.5 2.5L5.5 13H3v-2.5z" fill="none" stroke="currentColor" strokeWidth="1.2" />
-                            </svg>
+                            <Glyph name="pen" size={14} />
                         </button>
                     )}
                 </div>

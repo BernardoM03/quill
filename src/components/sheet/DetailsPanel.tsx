@@ -120,21 +120,9 @@ function ActionsTab({ character, canEdit, onChange, openInfo, onInfo }: TabProps
     f.activation === filter);
   const str = character.abilities?.STR?.currentModifier ?? null;
   const prof = character.stats?.proficiencyBonus ?? null;
-  const showDeathSaves = state.currentHp === 0 || state.deathSaves.successes > 0 || state.deathSaves.failures > 0;
-  const setDeathSaves = (d: PlayState['deathSaves']) => onChange({ deathSaves: d }, { deathSaves: d });
 
   return (
     <>
-      {showDeathSaves && (
-        <Section title="Death Saves">
-          <div className="details-death">
-            <span>Successes <Pips label="Death save successes" total={3} filled={state.deathSaves.successes} disabled={!canEdit} tone="good"
-              onChange={successes => setDeathSaves({ ...state.deathSaves, successes })} /></span>
-            <span>Failures <Pips label="Death save failures" total={3} filled={state.deathSaves.failures} disabled={!canEdit} tone="danger"
-              onChange={failures => setDeathSaves({ ...state.deathSaves, failures })} /></span>
-          </div>
-        </Section>
-      )}
       <Filters<ActionFilter> value={filter} onChange={setFilter} options={[
         ['all', 'All'], ['action', 'Action'], ['bonusAction', 'Bonus Action'], ['reaction', 'Reaction'], ['other', 'Other'], ['limited', 'Limited Use'],
       ]} />

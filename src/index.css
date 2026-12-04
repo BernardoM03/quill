@@ -13,29 +13,42 @@
   --shadow:
     rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
 
+  /* ---- Scale ----
+     The whole UI is drawn at 90% of its design size, which reads more naturally on a laptop
+     screen than 1:1. Everything sized in rem follows the root font-size below; the type
+     tokens and the few fixed layout widths (page, dialogs, side panel) multiply by this.
+     Hairlines (1-4px borders, outlines) stay exact. Prefer this over CSS zoom, which would
+     throw off the glossary popover's getBoundingClientRect positioning and vw/vh units. */
+  --ui-scale: 0.9;
+  --page-width: calc(1126px * var(--ui-scale));
+
   /* ---- Typography ----
-     Two families only: --sans for everything read as text (body, headings, labels, controls)
-     and --mono for things read as data (dice, modifiers, codes, numbers that must line up).
+     Three families: --sans for everything read as text (body, labels, controls), --serif for
+     titles and headers (page and dialog titles, section and box headers, ability codes, the
+     wizard's step labels, the details filter chips), and --mono for things read as data
+     (dice, modifiers, codes, numbers that must line up).
      Never write a raw font-family, size, weight, line-height or letter-spacing in a
-     component: pick a token. Hierarchy comes from size and weight, not from a third face. */
+     component: pick a token. */
   --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
+  --serif: 'Libre Caslon Text', Georgia, 'Times New Roman', serif;
   --mono: ui-monospace, Consolas, monospace;
 
-  /* Size scale. Kept in px because the root font-size doubles as the rem spacing unit.
-     micro is for uppercase labels in dense sheet boxes only; running text starts at xs. */
-  --fs-micro: 10px;
-  --fs-2xs: 11px; /* table heads, chips, tabs */
-  --fs-xs: 12px; /* captions, hints */
-  --fs-sm: 13px; /* secondary UI text */
-  --fs-base: 14px; /* default UI text: controls, rules text */
-  --fs-md: 16px; /* body copy, names, emphasised rows */
-  --fs-lg: 18px; /* card and dialog titles */
-  --fs-xl: 20px; /* small stat values */
-  --fs-2xl: 24px; /* h2, large stat values */
-  --fs-3xl: 28px; /* in-page titles (character name) */
-  --fs-display: 56px; /* page h1; 36px on narrow screens */
+  /* Size scale, in design px times --ui-scale. Kept in px because the root font-size doubles
+     as the rem spacing unit. micro is for uppercase labels in dense sheet boxes only; running
+     text starts at xs. */
+  --fs-micro: calc(10px * var(--ui-scale));
+  --fs-2xs: calc(11px * var(--ui-scale)); /* table heads, chips, tabs */
+  --fs-xs: calc(12px * var(--ui-scale)); /* captions, hints */
+  --fs-sm: calc(13px * var(--ui-scale)); /* secondary UI text */
+  --fs-base: calc(14px * var(--ui-scale)); /* default UI text: controls, rules text */
+  --fs-md: calc(16px * var(--ui-scale)); /* body copy, names, emphasised rows */
+  --fs-lg: calc(18px * var(--ui-scale)); /* card and dialog titles */
+  --fs-xl: calc(20px * var(--ui-scale)); /* small stat values */
+  --fs-2xl: calc(24px * var(--ui-scale)); /* h2, large stat values */
+  --fs-3xl: calc(28px * var(--ui-scale)); /* in-page titles (character name) */
+  --fs-display: calc(56px * var(--ui-scale)); /* page h1; 36px on narrow screens */
 
-  /* Three weights. medium for headings, semibold for labels and emphasis. */
+  /* Three weights. semibold for titles (h1, h2), labels and emphasis; Caslon renders it bold. */
   --fw-regular: 400;
   --fw-medium: 500;
   --fw-semibold: 600;
@@ -52,7 +65,7 @@
   --ls-caps: 0.05em;
 
   /* Root size is the rem spacing unit, not the text size; body sets the text size. */
-  font-size: 18px;
+  font-size: calc(18px * var(--ui-scale));
   color-scheme: light dark;
   color: var(--text);
   background: var(--bg);
@@ -62,8 +75,8 @@
   -moz-osx-font-smoothing: grayscale;
 
   @media (max-width: 1024px) {
-    font-size: 16px;
-    --fs-display: 36px;
+    font-size: calc(16px * var(--ui-scale));
+    --fs-display: calc(36px * var(--ui-scale));
   }
 }
 
@@ -90,7 +103,7 @@
 }
 
 #root {
-  width: 1126px;
+  width: var(--page-width);
   max-width: 100%;
   margin: 0 auto;
   text-align: center;
@@ -111,8 +124,15 @@ body {
 }
 
 h1,
+h2,
+h3 {
+  font-family: var(--serif);
+}
+
+/* Bold: Caslon has no medium, and the larger titles want the weight. */
+h1,
 h2 {
-  font-weight: var(--fw-medium);
+  font-weight: var(--fw-semibold);
   letter-spacing: var(--ls-tight);
   color: var(--text-h);
 }
@@ -120,9 +140,9 @@ h2 {
 h1 {
   font-size: var(--fs-display);
   line-height: var(--lh-tight);
-  margin: 32px 0;
+  margin: calc(32px * var(--ui-scale)) 0;
   @media (max-width: 1024px) {
-    margin: 20px 0;
+    margin: calc(20px * var(--ui-scale)) 0;
   }
 }
 h2 {
@@ -176,6 +196,7 @@ code {
 }
 
 .setting-caption {
+  font-family: var(--serif);
   font-size: var(--fs-xs);
   letter-spacing: var(--ls-caps);
   text-transform: uppercase;

@@ -32,7 +32,7 @@ export default function CharacterPage() {
     // True while the "Remove this portrait?" dialog is open.
     const [confirmingRemove, setConfirmingRemove] = useState(false)
     // True while the Delete Character dialog is open.
-    const [confirmingDelete, setConfirmingDelete] = useState(false)
+    const [deleteConfirmation, setDeleteConfirmation] = useState(false)
     const fileInput = useRef<HTMLInputElement>(null)
 
     useEffect(() => {
@@ -231,19 +231,19 @@ export default function CharacterPage() {
 
             {isOwner && (
                 <div className="settings-danger">
-                    <button type="button" className="setting-button setting-button--danger" onClick={() => setConfirmingDelete(true)}>
+                    <button type="button" className="setting-button setting-button--danger" onClick={() => setDeleteConfirmation(true)}>
                         Delete Character
                     </button>
                 </div>
             )}
-            {confirmingDelete && (
+            {deleteConfirmation && (
                 <TypeToConfirmDialog
                     title={`Delete ${character.name}?`}
                     phrase={character.name}
                     confirmLabel="Delete Character"
                     busyLabel="Deleting…"
                     onConfirm={() => deleteCharacter(character.id, character.name).then(() => navigate('/', { replace: true }))}
-                    onClose={() => setConfirmingDelete(false)}
+                    onClose={() => setDeleteConfirmation(false)}
                 >
                     <div className="delete-dialog__body">
                         <p>

@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 
 import type { CharacterSummary, PlayState } from '../../api/characters';
+import { Glyph } from '../Glyph';
 import { CharacterPortrait } from '../portrait/CharacterPortrait';
 import { AbilityBoxes } from './AbilityScores';
 import { ConditionsDialog } from './ConditionsDialog';
@@ -17,6 +18,39 @@ import './Sheet.css';
 const STATUS_LABELS: Record<string, string> = {
   draft: 'Not submitted', pending: 'Awaiting approval', rejected: 'Sent back',
 };
+
+// The smallest the name shrinks to, as a share of its CSS size, before it wraps instead.
+const NAME_MIN_SCALE = 0.55;
+
+// The character's name on one line: the font shrinks from its CSS size just enough to fit the
+// header, refitting when the header resizes and once web fonts load (Caslon is wider than its fallback).
+function FitName({ name }: { name: string }) {
+  const ref = useRef<HTMLHeadingElement>(null);
+  useLayoutEffect(() => {
+    const heading = ref.current;
+    if (!heading) return;
+    let cancelled = false;
+    const fit = () => {
+      if (cancelled) return;
+      heading.style.fontSize = '';
+      heading.classList.remove('sheet-header__heading--wrap');
+      const full = parseFloat(getComputedStyle(heading).fontSize);
+      const ratio = heading.clientWidth / heading.scrollWidth;
+      if (ratio >= 1) return;
+      // Width grows in step with font size, so one measurement gives the size that fits.
+      const size = Math.floor(full * ratio * 10) / 10;
+      const min = full * NAME_MIN_SCALE;
+      heading.style.fontSize = `${Math.max(size, min)}px`;
+      if (size < min) heading.classList.add('sheet-header__heading--wrap');
+    };
+    fit();
+    document.fonts?.ready.then(fit);
+    const observer = new ResizeObserver(fit);
+    observer.observe(heading.parentElement ?? heading);
+    return () => { cancelled = true; observer.disconnect(); };
+  }, [name]);
+  return <h1 ref={ref} title={name}>{name}</h1>;
+}
 
 // The owner's header portrait, which picks an image when empty or opens a replace/remove menu.
 // Escape or clicking elsewhere closes the menu.
@@ -114,7 +148,7 @@ export function CharacterSheet({ character, canEdit, isOwner, stateError, onStat
           </div>
           <div className="sheet-header__name">
             <div className="sheet-header__title">
-              <h1>{character.name}</h1>
+              <FitName name={character.name} />
               <span className="sheet-header__campaign">
                 {character.campaignId
                   ? <Link to={`/campaign/${character.campaignId}`}>{character.campaignName}</Link>
@@ -125,10 +159,15 @@ export function CharacterSheet({ character, canEdit, isOwner, stateError, onStat
                 )}
               </span>
             </div>
-            {isOwner && (
-              <Link to={`/characters/${character.id}/edit`} className="setting-button setting-button--quiet">Edit Character</Link>
-            )}
           </div>
+          {isOwner && (
+            <div className="sheet-header__edit">
+              <Link to={`/characters/${character.id}/edit`} className="sheet-edit" aria-label="Edit character">
+                <Glyph name="anvil" size={26} className="sheet-edit__icon" />
+                <span className="sheet-edit__label">Edit</span>
+              </Link>
+            </div>
+          )}
         </div>
         <dl className="sheet-box sheet-header__info">
           {infoCells.map(([label, value]) => (

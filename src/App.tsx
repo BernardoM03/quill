@@ -1,61 +1,28 @@
-import { Link, Outlet, useNavigate } from 'react-router-dom'
-import { useState, useEffect } from 'react'
+import { Link, useFetcher, useLoaderData, useNavigate } from 'react-router-dom'
+import { useEffect, useState } from 'react'
 
 import { logout } from './api/auth'
-import { deleteDraft, listDrafts, type DraftSummary } from './api/drafts'
-import { getUser } from './api/users'
+import type { DraftSummary } from './api/drafts'
 import CampaignCard from './components/CampaignCard'
 import ConfirmDialog from './components/ConfirmDialog'
 import LegalFooter from './components/LegalFooter'
 import { CharacterPortrait } from './components/portrait/CharacterPortrait'
-import type { User } from './datatypes/user'
+import type { homeLoader, HomeActionResult } from './loaders/homeRoute'
 
 import './App.css'
 
-// After this long the welcome line shows even if the user hasn't loaded.
-const WELCOME_FALLBACK_DELAY_MS = 2000
 const DEFAULT_WELCOME = 'Welcome to Quill! Please make sure to set up your user profile to get the best experience.'
 
 // The home page with the user's campaigns, characters and unfinished drafts.
 export default function App() {
   const navigate = useNavigate()
-  const [user, setUser] = useState<User | null>(null)
-  // Newest first.
-  const [drafts, setDrafts] = useState<DraftSummary[]>([])
+  const { user, drafts } = useLoaderData<typeof homeLoader>()
   const [discarding, setDiscarding] = useState<DraftSummary | null>(null)
-  const [isLoading, setIsLoading] = useState<boolean>(true)
-  const [welcomeMessage, setWelcomeMessage] = useState(DEFAULT_WELCOME)
-
-  // A signed-out user gets a 401, which the API client turns into a trip to /login.
-  useEffect(() => {
-    getUser()
-      .then(loadedUser => {
-        setUser(loadedUser)
-        setIsLoading(false)
-        setWelcomeMessage(`Welcome, ${loadedUser.name}!`)
-      })
-      .catch(error => console.error('Error fetching user data:', error))
-    listDrafts()
-      .then(setDrafts)
-      .catch(error => console.error('Error fetching drafts:', error))
-    const timer = setTimeout(() => setIsLoading(false), WELCOME_FALLBACK_DELAY_MS)
-    return () => clearTimeout(timer)
-  }, [])
 
   function handleSignOut() {
     logout()
       .then(() => navigate('/login', { replace: true }))
       .catch(error => console.error('Error signing out:', error))
-  }
-
-  function handleCampaignDeleted(id: string) {
-    // The server deleted the campaign's characters along with it.
-    setUser(current => current && {
-      ...current,
-      campaigns: current.campaigns.filter(campaign => campaign.id !== id),
-      characters: current.characters.filter(character => character.campaignId !== id),
-    })
-    setDrafts(all => all.filter(draft => draft.campaignId !== id))
   }
 
   const hasCampaigns = Boolean(user?.campaigns?.length)
@@ -72,21 +39,21 @@ export default function App() {
           </div>
         )}
       </header>
-      {isLoading ? <div /> : <p className="welcome muted">{welcomeMessage}</p>}
+      <p className="welcome muted">{DEFAULT_WELCOME}</p>
       {user && hasCampaigns && (
         <div className="setting-section">
           <span className="setting-caption">Your Campaigns</span>
           <div className="campaign-grid-wrap">
             <div className="campaign-grid">
               {user.campaigns.map(campaign => (
-                <CampaignCard key={campaign.id} campaign={campaign} onDeleted={handleCampaignDeleted} />
+                <CampaignCard key={campaign.id} campaign={campaign} />
               ))}
             </div>
           </div>
           {/* Only the admin can create campaigns for now. */}
           {user.isAdmin && (
             <div className="home-actions">
-              <Link to="/setup/campaign" className="setting-button">New Campaign</Link>
+              <Link to="/campaign/setup" className="setting-button">New Campaign</Link>
             </div>
           )}
         </div>
@@ -166,20 +133,33 @@ export default function App() {
             </>
           )}
           {discarding && (
-            <ConfirmDialog title="Discard this draft?" confirmLabel="Discard" busyLabel="Discarding…" danger
-              onConfirm={() => deleteDraft(discarding.id).then(() => setDrafts(all => all.filter(draft => draft.id !== discarding.id)))}
-              onClose={() => setDiscarding(null)}>
-              <p>{discarding.name || 'This unnamed character'} and everything chosen for it so far will be gone.</p>
-            </ConfirmDialog>
+            <DiscardDraftDialog draft={discarding} onClose={() => setDiscarding(null)} />
           )}
-          {/* Always available, since a character can go in the Character Sandbox without a campaign. */}
           <div className="home-actions">
             <Link to="/characters/new" className="setting-button">Create Character</Link>
           </div>
         </div>
       )}
-      <Outlet />
       <LegalFooter />
     </div>
+  )
+}
+
+// Owns its fetcher, so each opening starts without a previous attempt's error.
+// On success the reloaded drafts no longer include this one, and the dialog closes.
+function DiscardDraftDialog({ draft, onClose }: { draft: DraftSummary, onClose: () => void }) {
+  const fetcher = useFetcher<HomeActionResult>()
+  const result = fetcher.state === 'idle' ? fetcher.data : undefined
+  useEffect(() => {
+    if (result?.ok) onClose()
+  }, [result, onClose])
+  return (
+    <ConfirmDialog title="Discard this draft?" confirmLabel="Discard" busyLabel="Discarding…" danger
+      busy={fetcher.state !== 'idle'}
+      error={result && !result.ok ? result.error : null}
+      onConfirm={() => fetcher.submit({ intent: 'discard-draft', id: draft.id }, { method: 'post', action: '/' })}
+      onClose={onClose}>
+      <p>{draft.name || 'This unnamed character'} and everything chosen for it so far will be gone.</p>
+    </ConfirmDialog>
   )
 }

@@ -1,4 +1,4 @@
-from server.helpers import NAME_MAX_LENGTH, clean_name
+from server.helpers import CHARACTER_NAME_MAX_LENGTH, clean_name
 from server.rules import packs
 from server.rules.abilities import ability_errors, hit_points, hp_bonuses, hp_errors, hp_features, hp_method
 from server.rules.backgrounds import (
@@ -308,8 +308,8 @@ def _check_class(draft, setting, errors, sections):
 def _name_errors(name):
     if not isinstance(name, str) or not name.strip():
         return [missing_error('name', 'Give your character a name.')]
-    if clean_name(name) is None:
-        return [field_error('name', f'Name must be 1-{NAME_MAX_LENGTH} characters, with no control characters.')]
+    if clean_name(name, CHARACTER_NAME_MAX_LENGTH) is None:
+        return [field_error('name', f'Name must be 1-{CHARACTER_NAME_MAX_LENGTH} characters, with no control characters.')]
     return []
 
 # Every problem with a draft as [{field, message}], plus taken and summary.
