@@ -19,6 +19,7 @@ export default function App() {
 
   const hasCampaigns = Boolean(user?.campaigns?.length)
   const hasCharacters = Boolean(user.characters?.length)
+  const hasDrafts = Boolean(drafts.length)
 
   return (
     <div className="page">
@@ -80,8 +81,8 @@ export default function App() {
           <p className="muted">You don't have any characters yet.</p>
         )}
 
-
-        {drafts.length > 0 && (
+        {/* DRAFTS */}  
+        {hasDrafts && (
           <div>
             <span className="setting-caption character-drafts__caption">Unfinished</span>
             <ul className="character-list">
@@ -91,9 +92,11 @@ export default function App() {
             </ul>
           </div>
         )}
+
         {discarding && (
           <DiscardDraftDialog draft={discarding} onClose={() => setDiscarding(null)} />
         )}
+
         <div className="home-actions">
           <Link to="/characters/new" className="setting-button">Create Character</Link>
         </div>
@@ -105,14 +108,16 @@ export default function App() {
   )
 }
 
-// Owns its fetcher, so each opening starts without a previous attempt's error.
-// On success the reloaded drafts no longer include this one, and the dialog closes.
+// On success the reloaded drafts no longer include the deleted ones, and the dialog closes.
 function DiscardDraftDialog({ draft, onClose }: { draft: DraftSummary, onClose: () => void }) {
   const fetcher = useFetcher<HomeActionResult>()
   const result = fetcher.state === 'idle' ? fetcher.data : undefined
+
   useEffect(() => {
     if (result?.ok) onClose()
   }, [result, onClose])
+
+
   return (
     <ConfirmDialog title="Discard this draft?" confirmLabel="Discard" busyLabel="Discarding…" danger
       busy={fetcher.state !== 'idle'}
