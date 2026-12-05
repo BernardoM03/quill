@@ -28,6 +28,7 @@ export default function Setup() {
             <h1>Create the admin account</h1>
             <p className="muted">The admin hosts this server and can create campaigns and invite players.</p>
             <Form method="post" className="join__form">
+                <input type="hidden" name="token" value={token} />
                 <label className="join__field">
                     <span className="join__label">Username</span>
                     <input name="username" required autoFocus autoComplete="username" pattern={USERNAME_PATTERN}
