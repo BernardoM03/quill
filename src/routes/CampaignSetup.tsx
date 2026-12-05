@@ -1,47 +1,35 @@
-import { useState, useEffect } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
-import { getSessionUser } from '../api/auth';
+import { Form, useActionData, useNavigation } from 'react-router'
 
-import { CampaignNameSettings } from "../components/campaignSettings/CampaignNameSettings";
+import { CAMPAIGN_NAME_MAX_LENGTH } from '../api/campaigns';
+import type { setupCampaignNameAction } from '../loaders/campaignRoute';
 import BackButton from "../components/BackButton";
-import type { CampaignDetails } from '../datatypes/campaignDetails';
+import "../components/campaignSettings/CampaignSettings.css";
 
 
 export default function CampaignSetup() {
-    const { campaignID } = useParams();
-    const navigate = useNavigate();
-    const [campaignDetails, setCampaignDetails] = useState<CampaignDetails | null>(null)
-
-    function handleRenamed(name: string) {
-        if (campaignDetails) setCampaignDetails({ ...campaignDetails, name })
-    }
-
-    // Creating a campaign is admin-only, so others see a message instead of a form the server would refuse.
-    const [isAdmin, setIsAdmin] = useState<boolean | undefined>(undefined)
-    useEffect(() => {
-        getSessionUser().then(user => setIsAdmin(user?.isAdmin ?? false)).catch(() => setIsAdmin(false))
-    }, [])
-
-    if (isAdmin === false) {
-        return (
-            <div className="page">
-                <BackButton/>
-                <h1>New Campaign</h1>
-                <p className="muted">Only the admin can create campaigns.</p>
-                <Link to="/" className="setting-button">Go home</Link>
-            </div>
-        )
-    }
+    const actionData = useActionData<typeof setupCampaignNameAction>()
+    const busy = useNavigation().state === 'submitting'
 
     return (
         <div className="page">
             <BackButton/>
             <h1>New Campaign</h1>
-            <CampaignNameSettings
-                key={campaignID ?? 'new'}
-                name={campaignDetails?.name ?? null} onRenamed={handleRenamed}
-                onCreated={created => navigate(`/campaign/${created.id}/settings`, { replace: true })}
-            />
+
+            <div className="campaign-name">
+                <span className="setting-caption">Campaign Name</span>
+                <Form method="post" className="campaign-name__form">
+                    <input
+                        name="name"
+                        className="campaign-name__input"
+                        aria-label="Campaign name"
+                        maxLength={CAMPAIGN_NAME_MAX_LENGTH}
+                        required
+                        autoFocus
+                    />
+                    <button type="submit" className="setting-button" disabled={busy}>Create Campaign</button>
+                </Form>
+                {actionData?.error && <p className="campaign-name__error">{actionData.error}</p>}
+            </div>
         </div>
     )
 }

@@ -7,7 +7,7 @@ from server.access import require_admin, require_login, require_member
 from server.campaign_content import load_allowed, save_allowed
 from server.db import connection
 from server.helpers import (
-    NAME_MAX_LENGTH, NOW, canonical_uuid, clean_name, current_user, error, is_gm, json_body, list_campaigns,
+    NAME_MAX_LENGTH, NOW, clean_uuid, clean_name, current_user, error, is_gm, json_body, list_campaigns,
     revalidated_json,
 )
 from server.rules import validate_campaign_patch
@@ -43,7 +43,7 @@ def create_campaign():
     campaign_name = clean_name(content.get('name'))
     if campaign_name is None:
         return error(f'Name must be 1–{NAME_MAX_LENGTH} characters.', 400)
-    campaign_id = canonical_uuid(content.get('id'))
+    campaign_id = clean_uuid(content.get('id'))
     if campaign_id is None:
         return error('Invalid campaign id.', 400)
     settings = {'rules': {}}
@@ -58,6 +58,7 @@ def create_campaign():
                 )
             except sqlite3.IntegrityError:
                 return error('Campaign id already in use.', 409)
+            
             conn.execute(
                 "INSERT INTO memberships (campaign_id, user_id, role) VALUES (?, ?, 'gm')",
                 (campaign_id, user['id']),

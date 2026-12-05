@@ -1,104 +1,65 @@
-import { useState } from "react";
-import { useParams } from "react-router";
+import { useEffect, useState } from "react";
+import { useFetcher } from "react-router";
 
-import { CAMPAIGN_NAME_MAX_LENGTH, createCampaign, updateCampaignName, validateCampaignName } from "../../api/campaigns";
-import type { Campaign } from "../../datatypes/campaign";
+import { CAMPAIGN_NAME_MAX_LENGTH } from "../../api/campaigns";
+import type { campaignSettingsAction } from "../../loaders/campaignRoute";
 import "./CampaignSettings.css";
 import { useReadOnly } from "./ReadOnly";
 import { Glyph } from "../Glyph";
 
 
+// Shows the campaign name with a pen that opens a rename form, posted to the settings route's action.
 export function CampaignNameSettings(
-        { name, onRenamed, onCreated, locked = false }: { 
-            name: string | null;
-            onRenamed: (name: string) => void;
-            onCreated?: (created: Campaign) => void;
-            locked?: boolean
-        }
-    ){
+    { name, locked = false }: {
+        name: string;
+        locked?: boolean
+    }
+) {
 
-    const { campaignID } = useParams();
-    const creating = !campaignID
+    const fetcher = useFetcher<typeof campaignSettingsAction>()
+    const saving = fetcher.state !== 'idle'
+    const error = fetcher.data && 'error' in fetcher.data ? fetcher.data.error : null
+    const [editing, setEditing] = useState(false)
     const readOnly = useReadOnly()
-    const [editing, setEditing] = useState(creating)
-    const [draft, setDraft] = useState('')
-    const [error, setError] = useState<string | null>(null)
-    const [saving, setSaving] = useState(false)
 
-    function startEditing() {
-        setDraft(name ?? '')
-        setError(null)
-        setEditing(true)
-    }
-
-    function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
-        e.preventDefault()
-        if (locked) return
-
-        const newName = validateCampaignName(draft)
-        if (!newName) {
-            setError(`Name must be 1–${CAMPAIGN_NAME_MAX_LENGTH} characters and cannot contain control characters.`)
-            return
-        }
-        if (newName === name) {
-            setEditing(false)
-            return
-        }
-
-        setSaving(true)
-        if (creating) {
-            createCampaign(newName)
-                .then(created => onCreated?.(created))
-                .catch((err) => setError(err.response?.data?.error ?? 'Could not create campaign.'))
-                .finally(() => setSaving(false))
-            return
-        }
-
-        updateCampaignName(campaignID as string, newName)
-            .then(() => {
-                onRenamed(newName)
-                setEditing(false)
-            })
-            .catch((err) => setError(err.response?.data?.error ?? 'Could not save name.'))
-            .finally(() => setSaving(false))
-    }
+    // Close the form once a rename succeeds; the loader revalidates and passes the new name.
+    useEffect(() => {
+        if (fetcher.state === 'idle' && fetcher.data && 'ok' in fetcher.data) setEditing(false)
+    }, [fetcher.state, fetcher.data])
 
     return (
         <div className="campaign-name">
             <span className="setting-caption">Campaign Name</span>
-
-            {editing ? (
-                <form className="campaign-name__form" onSubmit={handleSubmit}>
-                    <input
-                        className="campaign-name__input"
-                        aria-label="Campaign name"
-                        value={draft}
-                        maxLength={CAMPAIGN_NAME_MAX_LENGTH}
-                        autoFocus
-                        onChange={e => setDraft(e.target.value)}
-                        onKeyDown={e => e.key === 'Escape' && !creating && setEditing(false)}
-                    />
-                    <button type="submit" className="setting-button" disabled={saving || locked}>
-                        {creating ? 'Create Campaign' : 'Save'}
-                    </button>
-                    {!creating && (
+            {editing ?
+                <div>
+                    <fetcher.Form method="post" className="campaign-name__form">
+                        <input
+                            name="name"
+                            className="campaign-name__input"
+                            aria-label="Campaign name"
+                            defaultValue={name}
+                            maxLength={CAMPAIGN_NAME_MAX_LENGTH}
+                            required
+                            autoFocus
+                            onKeyDown={e => e.key === 'Escape' && setEditing(false)}
+                        />
+                        <button type="submit" className="setting-button" disabled={saving || locked}>Save</button>
                         <button type="button" className="setting-button setting-button--quiet" onClick={() => setEditing(false)}>
                             Cancel
                         </button>
-                    )}
-                </form>
-            ) : (
+                    </fetcher.Form>
+                    {error && <p className="campaign-name__error">{error}</p>}
+                </div>
+                :
                 <div className="campaign-name__view">
-                    <h2>{name ?? "Loading..."}</h2>
-                    {name !== null && !readOnly && (
-                        <button type="button" className="icon-button" aria-label="Edit campaign name" onClick={startEditing}>
+                    <h2>{name}</h2>
+                    {!readOnly && (
+                        <button type="button" className="icon-button" aria-label="Edit campaign name" onClick={() => setEditing(true)}>
                             <Glyph name="pen" size={14} />
                         </button>
                     )}
                 </div>
-            )}
-
-            {editing && error && <p className="campaign-name__error">{error}</p>}
+            }
         </div>
     )
 }

@@ -16,10 +16,12 @@ import MapPage from './routes/MapPage';
 import CampaignSetup from './routes/CampaignSetup';
 
 
-import { requireUser } from './auth/requireUser';
+import { requireUser } from './loaders/requireUser';
 import { loginLoader, loginAction } from './loaders/loginRoute';
 import { homeLoader } from './loaders/homeRoute'
 import { setupAction, setupLoader } from './loaders/setupRoute'
+import { requireAdmin } from './loaders/requireAdmin';
+import { setupCampaignNameAction, campaignSettingsLoader, campaignSettingsAction } from './loaders/campaignRoute';
 
 
 export default function AppRoutes(): RouteObject[] {
@@ -32,10 +34,10 @@ export default function AppRoutes(): RouteObject[] {
       element: <Outlet />,
       children: [
         { path: "/", element: <App />, loader: homeLoader },
-        { path: "/account", element: <AccountSettings /> },
+        { path: "/account", element: <AccountSettings />, loader: homeLoader},
         { path: "/admin", element: <Admin /> },
-        { path: "/campaign/setup", element: <CampaignSetup /> },
-        { path: "/campaign/:campaignID/settings", element: <CampaignSettings /> },
+        { path: "/campaign/setup", element: <CampaignSetup />, loader: requireAdmin, action: setupCampaignNameAction},
+        { path: "/campaign/:campaignID/settings", element: <CampaignSettings />, loader: campaignSettingsLoader, action: campaignSettingsAction },
         { path: "/campaign/:campaignID", element: <CampaignView /> },
         { path: "/campaign/:campaignID/maps/:mapID", element: <MapPage /> },
         { path: "/campaigns/:campaignID/characters/new", element: <NewCharacter /> },

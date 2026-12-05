@@ -28,8 +28,8 @@ def clean_name(raw, max_length=NAME_MAX_LENGTH):
         return None
     return name
 
-# The value if it is a UUID in canonical lowercase hyphenated form, else None.
-def canonical_uuid(value):
+# returned the UUID in lowercase hyphenated form, else upon error returns None.
+def clean_uuid(value):
     try:
         parsed = str(uuid.UUID(value))
     except (ValueError, TypeError, AttributeError):

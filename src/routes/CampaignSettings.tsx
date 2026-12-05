@@ -1,8 +1,8 @@
-import { Link, useBlocker, useNavigate, useParams, useSearchParams } from "react-router";
+import { Link, useBlocker, useLoaderData, useNavigate, useParams, useSearchParams } from "react-router";
 import { useState, useEffect, useRef } from 'react'
 
 import type { CampaignDetails } from "../datatypes/campaignDetails";
-import { getCampaign, updateCampaignAllowed, updateCampaignRules } from "../api/campaigns";
+import { updateCampaignAllowed, updateCampaignRules } from "../api/campaigns";
 import type { CampaignRules } from "../datatypes/campaignRules";
 
 import { CollectionSettings } from "../components/campaignSettings/CampaignCollectionSettings";
@@ -19,6 +19,7 @@ import { CampaignMemberSettings } from "../components/campaignSettings/CampaignM
 import { ReadOnlyContext } from "../components/campaignSettings/ReadOnly";
 import { CampaignQuestionsSettings } from "../components/campaignSettings/CampaignQuestionsSettings";
 import type { CampaignQuestion } from "../datatypes/campaignDetails";
+import type { campaignSettingsLoader } from "../loaders/campaignRoute";
 
 const proficiencies = [
     { collection: 'skills', caption: 'Allowed Skills' },
@@ -31,6 +32,7 @@ const SETTINGS_TABS = [
     { id: 'rules', label: 'Rules' },
     { id: 'content', label: 'Content' },
 ] as const
+
 type SettingsTab = typeof SETTINGS_TABS[number]['id']
 
 export default function CampaignSettings() {
@@ -42,7 +44,10 @@ export default function CampaignSettings() {
     function selectTab(next: SettingsTab) {
         setSearchParams(next === 'general' ? {} : { tab: next }, { replace: true })
     }
-    const [campaignDetails, setCampaignDetails] = useState<CampaignDetails | null>(null)
+    const loaded = useLoaderData<typeof campaignSettingsLoader>()
+    // A local copy so section changes can apply optimistically; replaced whenever the loader revalidates.
+    const [campaignDetails, setCampaignDetails] = useState<CampaignDetails | null>(loaded)
+    useEffect(() => setCampaignDetails(loaded), [loaded])
     const [deleteConfirmation, setDeleteConfirmation] = useState(false)
     // Set on delete, so leaving isn't blocked even if the settings were broken.
     const deleted = useRef(false)
@@ -51,14 +56,8 @@ export default function CampaignSettings() {
     // Why the last rules change failed, shown on the Rules tab.
     const [rulesError, setRulesError] = useState<string | null>(null)
 
-    // Set when the campaign is gone or the user isn't a member.
-    const [notFound, setNotFound] = useState(false)
-    useEffect(() => {
-        if (!campaignID) return
-        getCampaign(campaignID as string)
-            .then(setCampaignDetails)
-            .catch(() => setNotFound(true))
-    }, [campaignID])
+    // The loader gives null when the campaign is gone or the user isn't a member.
+    const notFound = loaded === null
 
     // While settings are broken the GM can't leave the page, and only allowed-content fixes can save.
     // Players see the same page read-only as Campaign Information.
@@ -79,10 +78,6 @@ export default function CampaignSettings() {
         window.addEventListener('beforeunload', warn)
         return () => window.removeEventListener('beforeunload', warn)
     }, [broken])
-
-    function handleRenamed(name: string) {
-        if (campaignDetails) setCampaignDetails({ ...campaignDetails, name })
-    }
 
     function handleQuestionsSaved(questions: CampaignQuestion[]) {
         setCampaignDetails(details => details && { ...details, questions })
@@ -156,6 +151,7 @@ export default function CampaignSettings() {
 
     return (
         <ReadOnlyContext.Provider value={readOnly}>
+
         <div className="page">
             <BackButton disabled={broken}/>
             <h1>{readOnly ? 'Campaign Information' : 'Campaign Settings'}</h1>
@@ -168,6 +164,7 @@ export default function CampaignSettings() {
                     )}
                 </div>
             )}
+
             {campaignDetails && campaignID && (
                 <div className="tabs settings-tabs" role="tablist">
                     {SETTINGS_TABS.map(settingTab => (
@@ -177,9 +174,10 @@ export default function CampaignSettings() {
                     ))}
                 </div>
             )}
+
             {campaignDetails && general && (
                 <div>
-                    <CampaignNameSettings name={campaignDetails.name} onRenamed={handleRenamed} locked={broken}/>
+                    <CampaignNameSettings name={campaignDetails.name} locked={broken}/>
                     <CampaignDescriptionSettings description={campaignDetails.description} onSaved={handleDescriptionSaved} locked={broken}/>
                 </div>
             )}
