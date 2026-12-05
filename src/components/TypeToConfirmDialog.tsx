@@ -2,9 +2,6 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 import './DeleteCampaignDialog.css'
 
-// A modal whose danger button stays disabled until the user types `phrase` exactly.
-// If onConfirm rejects, its server message shows in the dialog.
-// Passing busy (e.g. from a fetcher) hands busy, error and closing to the parent instead.
 export default function TypeToConfirmDialog({ title, phrase, confirmLabel, busyLabel, onConfirm, onClose, children, ...controlled }: {
   title: string
   phrase: string
@@ -12,7 +9,6 @@ export default function TypeToConfirmDialog({ title, phrase, confirmLabel, busyL
   busyLabel: string
   onConfirm: () => Promise<unknown>
   onClose: () => void
-  // Shown above the input: what will happen, and anything to do first.
   children?: ReactNode
   busy?: boolean
   error?: string | null

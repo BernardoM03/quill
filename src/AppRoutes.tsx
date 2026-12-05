@@ -18,7 +18,7 @@ import CampaignSetup from './routes/CampaignSetup';
 
 import { requireUser } from './auth/requireUser';
 import { loginLoader, loginAction } from './loaders/loginRoute';
-import { homeAction, homeLoader } from './loaders/homeRoute'
+import { homeLoader } from './loaders/homeRoute'
 import { setupAction, setupLoader } from './loaders/setupRoute'
 
 
@@ -31,7 +31,7 @@ export default function AppRoutes(): RouteObject[] {
       HydrateFallback: () => null,
       element: <Outlet />,
       children: [
-        { path: "/", element: <App />, loader: homeLoader, action: homeAction },
+        { path: "/", element: <App />, loader: homeLoader },
         { path: "/account", element: <AccountSettings /> },
         { path: "/admin", element: <Admin /> },
         { path: "/campaign/setup", element: <CampaignSetup /> },

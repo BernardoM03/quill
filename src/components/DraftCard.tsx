@@ -1,11 +1,16 @@
-import { Link } from 'react-router-dom'
+import { useState } from 'react'
+import { Link, useRevalidator } from 'react-router-dom'
 
 import type { DraftSummary } from '../api/drafts'
+import DeleteDraftDialog from './DeleteDraftDialog'
 
-export default function DraftCard({ draft, onDiscard }: { draft: DraftSummary, onDiscard: (draft: DraftSummary) => void }) {
+// Once a delete succeeds the home page reloads its data, and this card is gone.
+export default function DraftCard({ draft }: { draft: DraftSummary }) {
+  const [confirming, setConfirming] = useState(false)
+  const { revalidate } = useRevalidator()
+
   const wizard = `/characters/new?draft=${draft.id}`
   const where = draft.campaignName ?? (draft.campaignId ? null : 'Character Sandbox')
-
 
   return (
     <li className="character-row">
@@ -19,10 +24,19 @@ export default function DraftCard({ draft, onDiscard }: { draft: DraftSummary, o
 
       <Link to={wizard} className="setting-button">Continue</Link>
 
-      <button type="button" className="setting-button setting-button--quiet" onClick={() => onDiscard(draft)}>
-        Discard
+      <button type="button" className="setting-button setting-button--quiet" onClick={() => setConfirming(true)}>
+        Delete
       </button>
-      
+
+      {confirming && (
+        <DeleteDraftDialog
+          id={draft.id}
+          name={draft.name}
+          onClose={() => setConfirming(false)}
+          onDeleted={revalidate}
+        />
+      )}
+
     </li>
   )
 }

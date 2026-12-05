@@ -1,21 +1,17 @@
-import { Link, useFetcher, useLoaderData } from 'react-router-dom'
-import { useEffect, useState } from 'react'
+import { Link, useLoaderData } from 'react-router-dom'
 
-import type { DraftSummary } from './api/drafts'
 import SignOutButton from './components/SignOutButton'
 import CampaignCard from './components/CampaignCard'
 import CharacterCard from './components/CharacterCard'
 import DraftCard from './components/DraftCard'
-import ConfirmDialog from './components/ConfirmDialog'
 import LegalFooter from './components/LegalFooter'
-import type { homeLoader, HomeActionResult } from './loaders/homeRoute'
+import type { homeLoader } from './loaders/homeRoute'
 
 import './App.css'
 
 // The home page with the user's campaigns, characters and unfinished drafts.
 export default function App() {
   const { user, drafts } = useLoaderData<typeof homeLoader>()
-  const [discarding, setDiscarding] = useState<DraftSummary | null>(null)
 
   const hasCampaigns = Boolean(user?.campaigns?.length)
   const hasCharacters = Boolean(user.characters?.length)
@@ -87,14 +83,10 @@ export default function App() {
             <span className="setting-caption character-drafts__caption">Unfinished</span>
             <ul className="character-list">
               {drafts.map(draft => (
-                <DraftCard key={draft.id} draft={draft} onDiscard={setDiscarding} />
+                <DraftCard key={draft.id} draft={draft} />
               ))}
             </ul>
           </div>
-        )}
-
-        {discarding && (
-          <DiscardDraftDialog draft={discarding} onClose={() => setDiscarding(null)} />
         )}
 
         <div className="home-actions">
@@ -105,26 +97,5 @@ export default function App() {
       {/* FOOTER */}
       <LegalFooter />
     </div>
-  )
-}
-
-// On success the reloaded drafts no longer include the deleted ones, and the dialog closes.
-function DiscardDraftDialog({ draft, onClose }: { draft: DraftSummary, onClose: () => void }) {
-  const fetcher = useFetcher<HomeActionResult>()
-  const result = fetcher.state === 'idle' ? fetcher.data : undefined
-
-  useEffect(() => {
-    if (result?.ok) onClose()
-  }, [result, onClose])
-
-
-  return (
-    <ConfirmDialog title="Discard this draft?" confirmLabel="Discard" busyLabel="Discarding…" danger
-      busy={fetcher.state !== 'idle'}
-      error={result && !result.ok ? result.error : null}
-      onConfirm={() => fetcher.submit({ intent: 'discard-draft', id: draft.id }, { method: 'post', action: '/' })}
-      onClose={onClose}>
-      <p>{draft.name || 'This unnamed character'} and everything chosen for it so far will be gone.</p>
-    </ConfirmDialog>
   )
 }
