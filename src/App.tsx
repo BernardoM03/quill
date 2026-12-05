@@ -1,8 +1,8 @@
-import { Link, useFetcher, useLoaderData, useNavigate } from 'react-router-dom'
+import { Link, useFetcher, useLoaderData } from 'react-router-dom'
 import { useEffect, useState } from 'react'
 
-import { logout } from './api/auth'
 import type { DraftSummary } from './api/drafts'
+import SignOutButton from './components/SignOutButton'
 import CampaignCard from './components/CampaignCard'
 import ConfirmDialog from './components/ConfirmDialog'
 import LegalFooter from './components/LegalFooter'
@@ -15,15 +15,8 @@ const DEFAULT_WELCOME = 'Welcome to Quill! Please make sure to set up your user 
 
 // The home page with the user's campaigns, characters and unfinished drafts.
 export default function App() {
-  const navigate = useNavigate()
   const { user, drafts } = useLoaderData<typeof homeLoader>()
   const [discarding, setDiscarding] = useState<DraftSummary | null>(null)
-
-  function handleSignOut() {
-    logout()
-      .then(() => navigate('/login', { replace: true }))
-      .catch(error => console.error('Error signing out:', error))
-  }
 
   const hasCampaigns = Boolean(user?.campaigns?.length)
 
@@ -35,7 +28,7 @@ export default function App() {
           <div className="home-header__account">
             {user.isAdmin && <Link to="/admin" className="home-header__name">Admin</Link>}
             <Link to="/account" className="home-header__name" title="Account settings">{user.name}</Link>
-            <button type="button" className="setting-button" onClick={handleSignOut}>Sign out</button>
+            <SignOutButton />
           </div>
         )}
       </header>
