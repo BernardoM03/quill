@@ -4,9 +4,10 @@ import { useEffect, useState } from 'react'
 import type { DraftSummary } from './api/drafts'
 import SignOutButton from './components/SignOutButton'
 import CampaignCard from './components/CampaignCard'
+import CharacterCard from './components/CharacterCard'
+import DraftCard from './components/DraftCard'
 import ConfirmDialog from './components/ConfirmDialog'
 import LegalFooter from './components/LegalFooter'
-import { CharacterPortrait } from './components/portrait/CharacterPortrait'
 import type { homeLoader, HomeActionResult } from './loaders/homeRoute'
 
 import './App.css'
@@ -72,30 +73,7 @@ export default function App() {
         {hasCharacters ? (
           <ul className="character-list">
             {user.characters.map(character => (
-              <li key={character.id} className="character-row">
-                <CharacterPortrait characterId={character.id} name={character.name} version={character.portraitVersion} size={40} />
-                <div className="character-row__info">
-                  <Link to={`/characters/${character.id}`} className="character-row__name">{character.name}</Link>
-                  {character.campaignId ? (
-                    <Link to={`/campaign/${character.campaignId}`} className="character-row__campaign">
-                      {character.campaignName}
-                    </Link>
-                  ) : (
-                    <span className="character-row__campaign">Character Sandbox</span>
-                  )}
-                </div>
-                {character.needsChanges && (
-                  <Link to={`/characters/${character.id}`} className="character-row__badge character-row__badge--warning">Needs changes</Link>
-                )}
-                {character.status === 'pending' && <span className="character-row__badge">Awaiting approval</span>}
-                {character.status === 'draft' && (
-                  <Link to={`/characters/${character.id}`} className="character-row__badge character-row__badge--warning">Not submitted</Link>
-                )}
-                {character.status === 'rejected' && (
-                  <Link to={`/characters/${character.id}`} className="character-row__badge character-row__badge--warning">Sent back</Link>
-                )}
-                {character.isActive && <span className="character-row__badge">Active</span>}
-              </li>
+              <CharacterCard key={character.id} character={character} />
             ))}
           </ul>
         ) : (
@@ -108,21 +86,7 @@ export default function App() {
             <span className="setting-caption character-drafts__caption">Unfinished</span>
             <ul className="character-list">
               {drafts.map(draft => (
-                <li key={draft.id} className="character-row">
-                  <div className="character-row__info">
-                    <Link to={`/characters/new?draft=${draft.id}`} className="character-row__name">
-                      {draft.name || 'Unnamed character'}
-                    </Link>
-                    <span className="character-row__campaign">
-                      {[draft.species, draft.class, draft.campaignName ?? (draft.campaignId ? null : 'Character Sandbox')]
-                        .filter(Boolean).join(' · ')}
-                    </span>
-                  </div>
-                  <Link to={`/characters/new?draft=${draft.id}`} className="setting-button">Continue</Link>
-                  <button type="button" className="setting-button setting-button--quiet" onClick={() => setDiscarding(draft)}>
-                    Discard
-                  </button>
-                </li>
+                <DraftCard key={draft.id} draft={draft} onDiscard={setDiscarding} />
               ))}
             </ul>
           </div>
