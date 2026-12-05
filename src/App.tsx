@@ -11,128 +11,131 @@ import type { homeLoader, HomeActionResult } from './loaders/homeRoute'
 
 import './App.css'
 
-const DEFAULT_WELCOME = 'Welcome to Quill! Please make sure to set up your user profile to get the best experience.'
-
 // The home page with the user's campaigns, characters and unfinished drafts.
 export default function App() {
   const { user, drafts } = useLoaderData<typeof homeLoader>()
   const [discarding, setDiscarding] = useState<DraftSummary | null>(null)
 
   const hasCampaigns = Boolean(user?.campaigns?.length)
+  const hasCharacters = Boolean(user.characters?.length)
 
   return (
     <div className="page">
+      {/* HEADER */}
       <header className="home-header">
         <h1>Quill</h1>
-        {user && (
-          <div className="home-header__account">
-            {user.isAdmin && <Link to="/admin" className="home-header__name">Admin</Link>}
-            <Link to="/account" className="home-header__name" title="Account settings">{user.name}</Link>
-            <SignOutButton />
-          </div>
-        )}
-      </header>
-      <p className="welcome muted">{DEFAULT_WELCOME}</p>
-      {user && hasCampaigns && (
-        <div className="setting-section">
-          <span className="setting-caption">Your Campaigns</span>
-          <div className="campaign-grid-wrap">
-            <div className="campaign-grid">
-              {user.campaigns.map(campaign => (
-                <CampaignCard key={campaign.id} campaign={campaign} />
-              ))}
-            </div>
-          </div>
-          {/* Only the admin can create campaigns for now. */}
-          {user.isAdmin && (
-            <div className="home-actions">
-              <Link to="/campaign/setup" className="setting-button">New Campaign</Link>
-            </div>
-          )}
+        <div className="home-header__account">
+          {user.isAdmin && <Link to="/admin" className="home-header__name" title='Admin settings'>Admin</Link>}
+          <Link to="/account" className="home-header__name" title="Account settings">{user.name}</Link>
+          <SignOutButton />
         </div>
-      )}
-      {user && !hasCampaigns && (
-        <div className="setting-section">
-          <span className="setting-caption">Your Campaigns</span>
-          {user.isAdmin ? (
-            <>
+      </header>
+
+      {/* CAMPAIGNS SECTION */}
+      <div className="setting-section">
+        <span className="setting-caption">Your Campaigns</span>
+
+        {hasCampaigns ? (
+          <div>
+            <div className="campaign-grid-wrap">
+              <div className="campaign-grid">
+                {user.campaigns.map(campaign => (
+                  <CampaignCard key={campaign.id} campaign={campaign} />
+                ))}
+              </div>
+            </div>
+            {/* ONLY THE ADMIN CAN CREATE CAMPAIGNS */}
+            {user.isAdmin && (
+              <div className="home-actions">
+                <Link to="/campaign/setup" className="setting-button">New Campaign</Link>
+              </div>
+            )}
+          </div>
+        ) : (
+          user.isAdmin ? (
+            <div>
               <p className="muted">You don't have any campaigns yet.</p>
               <div className="home-actions">
-                <Link to="/setup/campaign" className="setting-button">Set Up Your First Campaign</Link>
+                <Link to="/campaign/setup" className="setting-button">Set Up Your First Campaign</Link>
               </div>
-            </>
+            </div>
           ) : (
             <p className="muted">You aren't in any campaigns yet. Ask your GM for an invite link.</p>
-          )}
-        </div>
-      )}
-      {user && (
-        <div className="setting-section">
-          <span className="setting-caption">Your Characters</span>
-          {user.characters.length > 0 ? (
+          )
+        )}
+      </div>
+
+      {/* CHARACTERS */}
+      <div className="setting-section">
+        <span className="setting-caption">Your Characters</span>
+
+        {hasCharacters ? (
+          <ul className="character-list">
+            {user.characters.map(character => (
+              <li key={character.id} className="character-row">
+                <CharacterPortrait characterId={character.id} name={character.name} version={character.portraitVersion} size={40} />
+                <div className="character-row__info">
+                  <Link to={`/characters/${character.id}`} className="character-row__name">{character.name}</Link>
+                  {character.campaignId ? (
+                    <Link to={`/campaign/${character.campaignId}`} className="character-row__campaign">
+                      {character.campaignName}
+                    </Link>
+                  ) : (
+                    <span className="character-row__campaign">Character Sandbox</span>
+                  )}
+                </div>
+                {character.needsChanges && (
+                  <Link to={`/characters/${character.id}`} className="character-row__badge character-row__badge--warning">Needs changes</Link>
+                )}
+                {character.status === 'pending' && <span className="character-row__badge">Awaiting approval</span>}
+                {character.status === 'draft' && (
+                  <Link to={`/characters/${character.id}`} className="character-row__badge character-row__badge--warning">Not submitted</Link>
+                )}
+                {character.status === 'rejected' && (
+                  <Link to={`/characters/${character.id}`} className="character-row__badge character-row__badge--warning">Sent back</Link>
+                )}
+                {character.isActive && <span className="character-row__badge">Active</span>}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="muted">You don't have any characters yet.</p>
+        )}
+
+
+        {drafts.length > 0 && (
+          <div>
+            <span className="setting-caption character-drafts__caption">Unfinished</span>
             <ul className="character-list">
-              {user.characters.map(character => (
-                <li key={character.id} className="character-row">
-                  <CharacterPortrait characterId={character.id} name={character.name} version={character.portraitVersion} size={40} />
+              {drafts.map(draft => (
+                <li key={draft.id} className="character-row">
                   <div className="character-row__info">
-                    <Link to={`/characters/${character.id}`} className="character-row__name">{character.name}</Link>
-                    {character.campaignId ? (
-                      <Link to={`/campaign/${character.campaignId}`} className="character-row__campaign">
-                        {character.campaignName}
-                      </Link>
-                    ) : (
-                      <span className="character-row__campaign">Character Sandbox</span>
-                    )}
+                    <Link to={`/characters/new?draft=${draft.id}`} className="character-row__name">
+                      {draft.name || 'Unnamed character'}
+                    </Link>
+                    <span className="character-row__campaign">
+                      {[draft.species, draft.class, draft.campaignName ?? (draft.campaignId ? null : 'Character Sandbox')]
+                        .filter(Boolean).join(' · ')}
+                    </span>
                   </div>
-                  {character.needsChanges && (
-                    <Link to={`/characters/${character.id}`} className="character-row__badge character-row__badge--warning">Needs changes</Link>
-                  )}
-                  {character.status === 'pending' && <span className="character-row__badge">Awaiting approval</span>}
-                  {character.status === 'draft' && (
-                    <Link to={`/characters/${character.id}`} className="character-row__badge character-row__badge--warning">Not submitted</Link>
-                  )}
-                  {character.status === 'rejected' && (
-                    <Link to={`/characters/${character.id}`} className="character-row__badge character-row__badge--warning">Sent back</Link>
-                  )}
-                  {character.isActive && <span className="character-row__badge">Active</span>}
+                  <Link to={`/characters/new?draft=${draft.id}`} className="setting-button">Continue</Link>
+                  <button type="button" className="setting-button setting-button--quiet" onClick={() => setDiscarding(draft)}>
+                    Discard
+                  </button>
                 </li>
               ))}
             </ul>
-          ) : (
-            <p className="muted">You don't have any characters yet.</p>
-          )}
-          {drafts.length > 0 && (
-            <>
-              <span className="setting-caption character-drafts__caption">Unfinished</span>
-              <ul className="character-list">
-                {drafts.map(draft => (
-                  <li key={draft.id} className="character-row">
-                    <div className="character-row__info">
-                      <Link to={`/characters/new?draft=${draft.id}`} className="character-row__name">
-                        {draft.name || 'Unnamed character'}
-                      </Link>
-                      <span className="character-row__campaign">
-                        {[draft.species, draft.class, draft.campaignName ?? (draft.campaignId ? null : 'Character Sandbox')]
-                          .filter(Boolean).join(' · ')}
-                      </span>
-                    </div>
-                    <Link to={`/characters/new?draft=${draft.id}`} className="setting-button">Continue</Link>
-                    <button type="button" className="setting-button setting-button--quiet" onClick={() => setDiscarding(draft)}>
-                      Discard
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
-          {discarding && (
-            <DiscardDraftDialog draft={discarding} onClose={() => setDiscarding(null)} />
-          )}
-          <div className="home-actions">
-            <Link to="/characters/new" className="setting-button">Create Character</Link>
           </div>
+        )}
+        {discarding && (
+          <DiscardDraftDialog draft={discarding} onClose={() => setDiscarding(null)} />
+        )}
+        <div className="home-actions">
+          <Link to="/characters/new" className="setting-button">Create Character</Link>
         </div>
-      )}
+      </div>
+
+      {/* FOOTER */}
       <LegalFooter />
     </div>
   )
