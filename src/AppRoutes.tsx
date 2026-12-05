@@ -14,8 +14,9 @@ import Join from './routes/Join';
 import CampaignView from './routes/CampaignView';
 import MapPage from './routes/MapPage';
 import CampaignSetup from './routes/CampaignSetup';
-import { requireUser } from './auth/requireUser';
 
+
+import { requireUser } from './auth/requireUser';
 import { loginLoader, loginAction } from './loaders/loginRoute';
 import { homeAction, homeLoader } from './loaders/homeRoute'
 import { setupAction, setupLoader } from './loaders/setupRoute'
@@ -43,7 +44,6 @@ export default function AppRoutes(): RouteObject[] {
         { path: "/characters/:characterID/edit", element: <NewCharacter /> },
       ],
     },
-    // Public pages handle a signed-out visitor themselves.
     { path: "/legal", element: <Legal /> },
     { path: "/setup", element: <Setup />, loader: setupLoader, action: setupAction },
     { path: "/login", element: <Login />, loader: loginLoader, action: loginAction },
