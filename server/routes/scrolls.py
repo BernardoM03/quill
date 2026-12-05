@@ -13,7 +13,7 @@ from server.rules.scrolls import PURPOSES, scroll_options, scroll_variant
 from server.rules.settings import with_rule_defaults
 from server.rules.state import sheet_spells, spell_preparation
 
-# Spell scrolls (migration 16). The campaign's GM gives them to a character; the character's player
+# Spell scrolls (character_scrolls). The campaign's GM gives them to a character; the character's player
 # uses one to cast it or, for a Wizard, copy it into the spellbook (server/rules/scrolls.py).
 # Under the scrollApproval rule a use waits for the GM; otherwise it happens at once and the GM is told.
 

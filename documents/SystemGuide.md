@@ -267,37 +267,43 @@ separate database server. Quill's file is `data/quill.db`, created on first run.
 
 #### Tables
 
-| Table | Holds | Added in migration |
-|---|---|---|
-| `meta` | `schema_version` | 1 |
-| `users` | Accounts; `deleted_at` for soft delete | 2 |
-| `campaigns` | Name, description, `settings` JSON (rules and custom questions; content limits moved out in migration 9) | 2 |
-| `memberships` | `(campaign_id, user_id, role)`, role `gm` or `player` | 2 |
-| `characters` | `sheet` JSON; `campaign_id` NULL for the Character Sandbox; one active character per player per campaign | 2, rebuilt in 4 and 5 |
-| `invites` | Invite links, stored as a SHA-256 hash of the token | 2 |
-| `deleted_accounts` | 30-day snapshots for admin restore | 3 |
-| `character_portraits` | 256×256 WebP blob per character | 6 |
-| `character_drafts` | `draft` JSON, wizard `step`, server-made `rolls` | 7, 8 |
-| `campaign_content_limits` | Which collections a campaign limits | 9 |
-| `campaign_content` | The allowed entry ids in a limited collection | 9 |
-| `character_scrolls` | Spell scrolls the GM gave a character: held, pending GM approval, or used | 16 |
+| Table | Holds |
+|---|---|
+| `meta` | `schema_version` |
+| `users` | Accounts; `deleted_at` for soft delete |
+| `deleted_accounts` | 30-day snapshots for admin restore |
+| `campaigns` | Name, description, `settings` JSON (rules and custom questions) |
+| `memberships` | `(campaign_id, user_id, role)`, role `gm` or `player` |
+| `invites` | Invite links, stored as a SHA-256 hash of the token |
+| `campaign_content_limits` | Which collections a campaign limits |
+| `campaign_content` | The allowed entry ids in a limited collection |
+| `characters` | `sheet` JSON, approval `status`, disguise, swap request; `campaign_id` NULL for the Character Sandbox; one active character per player per campaign |
+| `character_portraits` | 256×256 WebP blob per character |
+| `character_drafts` | `draft` JSON, wizard `step`, server-made `rolls` |
+| `character_changes` | Changes to approved picks, logged for the GM |
+| `character_scrolls` | Spell scrolls the GM gave a character: held, pending GM approval, or used |
+| `campaign_maps` | Map scale, grid, visibility and land |
+| `campaign_map_images` | A map's WebP image and land mask |
+| `campaign_map_hexes` | Hexes the GM has changed |
 
 Characters and drafts in a campaign reference the owner's membership row with
 `ON DELETE CASCADE`, so removing a player from a campaign removes their characters and
-drafts there (migrations 4 and 7). Chapters 2–4 cover each table's rules.
+drafts there. Chapters 2–4 cover each table's rules.
 
 ### 1.8 Migrations
 
 A *migration* is a script that moves the database from one schema version to the next.
-Quill's are SQL strings in the `MIGRATIONS` list (`server/db.py:9`). Entry *n* (counting
+Quill's are SQL strings in the `MIGRATIONS` list (`server/db.py`). Entry *n* (counting
 from 1) upgrades the database to version *n*; `SCHEMA_VERSION` is the list's length.
+Entry 1 is the whole baseline schema: the pre-release migrations were squashed into it, so
+a database made before the squash fails at startup and has to be deleted and recreated.
 
-`init_db()` (`server/db.py:224`) runs at every startup:
+`init_db()` (`server/db.py`) runs at every startup:
 
-1. Create `meta` and set `schema_version` to 1 if the table is new.
+1. Create `meta` and set `schema_version` to 0 if the table is new.
 2. For each version above the stored one, run that migration and the version update in
-   one transaction (`BEGIN; ... ; COMMIT;`). A failed migration leaves the database at the
-   previous version.
+   one transaction. Foreign keys are off during the migration and `PRAGMA foreign_key_check`
+   runs before the commit. A failed migration leaves the database at the previous version.
 
 Rules:
 
@@ -305,9 +311,10 @@ Rules:
   will not run it again.
 - To change a column's constraints or foreign keys, rebuild the table: create
   `<table>_new`, copy rows, drop the old table, rename, recreate indexes. SQLite cannot
-  alter constraints in place. Migrations 4 and 5 are the reference.
-- Upgrade stored JSON in SQL with `json_set`, `json_remove` and `json_each`. Migrations 9
-  and 10 are the reference.
+  alter constraints in place. Foreign keys being off during migrations stops the
+  `DROP TABLE` from cascading into child tables.
+- Upgrade stored JSON in SQL with `json_set`, `json_remove` and `json_each`. Use
+  `json_each` to filter or reshape arrays and objects.
 
 #### Changing a record's shape
 
@@ -322,8 +329,16 @@ five places:
 4. Run `npm run gen-types`.
 5. Fix the TypeScript errors `npm run build` now reports.
 
-Migration 10 is the reference: it removed empty choices from stored drafts and set
-`version` to 1.
+For example, a migration that drops empty strings from stored drafts' `speciesChoices`
+and bumps their version:
+
+```sql
+UPDATE character_drafts SET draft = json_set(draft, '$.speciesChoices', (
+    SELECT json_group_object(key, CASE WHEN type IN ('array', 'object') THEN json(value) ELSE value END)
+    FROM json_each(character_drafts.draft, '$.speciesChoices')
+    WHERE NOT (type = 'text' AND value = '')
+), '$.version', 2);
+```
 
 ### 1.9 Frontend
 

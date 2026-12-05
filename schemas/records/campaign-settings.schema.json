@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://quill.local/schemas/records/campaign-settings.schema.json",
   "title": "Campaign settings",
-  "description": "The JSON stored in campaigns.settings. Stored sparsely: rules holds only what the GM changed, and the server fills in the defaults when a campaign is read (server/rules/settings.py with_rule_defaults). Allowed content isn't here: it lives in the campaign_content_limits and campaign_content tables (server/db.py migration 9).",
+  "description": "The JSON stored in campaigns.settings. Stored sparsely: rules holds only what the GM changed, and the server fills in the defaults when a campaign is read (server/rules/settings.py with_rule_defaults). Allowed content isn't here: it lives in the campaign_content_limits and campaign_content tables (server/db.py).",
   "type": "object",
   "properties": {
     "rules": {
