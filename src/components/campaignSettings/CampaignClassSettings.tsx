@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
 import { useCollection } from '../../packs/usePacks';
+import { suspended } from '../../packs/suspended';
 import { SectionHeader, type SectionMode } from './SectionHeader';
 import { Toggle } from './Toggle';
 import { toggleId } from './toggleId';
@@ -8,7 +9,7 @@ import { refusalText } from './saveAllowed';
 
 // Allowed classes as a read-only grid, or toggle rows when editing.
 // A class and its subclasses change in one onChange call because the server checks them together.
-export function ClassSettings({ allowedClasses, allowedSubclasses, onChange }: {
+function ClassSettingsBody({ allowedClasses, allowedSubclasses, onChange }: {
   allowedClasses: string[] | null;
   allowedSubclasses: string[] | null;
   // Rejects with the server's reason when it refuses the change.
@@ -21,22 +22,20 @@ export function ClassSettings({ allowedClasses, allowedSubclasses, onChange }: {
   const [rule, setRule] = useState<{ classId: string; text: string } | null>(null);
 
   let body;
-  if (classes.loading || subclasses.loading) body = <p>Loading…</p>;
-  else if (classes.error || subclasses.error) body = <p>Couldn't load classes.</p>;
-  else {
-    const classList = [...classes.data!.values()];
-    const subclassList = [...subclasses.data!.values()];
-    const selectedClasses = allowedClasses ?? classList.map(c => c.id);
-    const selectedSubclasses = allowedSubclasses ?? subclassList.map(s => s.id);
-    const subclassesOf = (classId: string) => subclassList.filter(s => s.classId === classId);
-    const allowedClassList = classList.filter(c => selectedClasses.includes(c.id));
+  {
+    const classList = [...classes.values()];
+    const subclassList = [...subclasses.values()];
+    const selectedClasses = allowedClasses ?? classList.map(classEntry => classEntry.id);
+    const selectedSubclasses = allowedSubclasses ?? subclassList.map(subclass => subclass.id);
+    const subclassesOf = (classId: string) => subclassList.filter(subclass => subclass.classId === classId);
+    const allowedClassList = classList.filter(classEntry => selectedClasses.includes(classEntry.id));
 
     // The server refuses leaving no classes or a class without subclasses, and its reason shows in the class's box.
     const toggleClass = (classId: string) => {
       const next = toggleId(selectedClasses, classId);
       setRule(null);
       // Turning a class on whose subclasses are all off: turn its subclasses back on too.
-      const subs = subclassesOf(classId).map(s => s.id);
+      const subs = subclassesOf(classId).map(subclass => subclass.id);
       const changes = next.includes(classId) && subs.length > 0 && !subs.some(id => selectedSubclasses.includes(id))
         ? { classes: next, subclasses: [...selectedSubclasses, ...subs] }
         : { classes: next };
@@ -56,7 +55,7 @@ export function ClassSettings({ allowedClasses, allowedSubclasses, onChange }: {
             <div key={cls.id} className="view-cell">
               <span>{cls.name}</span>
               <span className="view-cell__sub">
-                {subclassesOf(cls.id).filter(s => selectedSubclasses.includes(s.id)).map(s => s.name).join(', ') || 'No subclasses (Recommended: Enable at least one)'}
+                {subclassesOf(cls.id).filter(subclass => selectedSubclasses.includes(subclass.id)).map(subclass => subclass.name).join(', ') || 'No subclasses (Recommended: Enable at least one)'}
               </span>
             </div>
           ))}
@@ -102,3 +101,5 @@ export function ClassSettings({ allowedClasses, allowedSubclasses, onChange }: {
     </div>
   );
 }
+
+export const ClassSettings = suspended(ClassSettingsBody, <p>Loading…</p>);

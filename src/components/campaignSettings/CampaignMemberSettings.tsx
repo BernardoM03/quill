@@ -1,37 +1,36 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useRevalidator } from "react-router";
 
-import { getMembers, removeMember, type CampaignMember } from "../../api/campaigns";
+import { removeMember, type CampaignMember } from "../../api/campaigns";
 import TypeToConfirmDialog from "../TypeToConfirmDialog";
 import "./CampaignSettings.css";
+import { useReadOnly } from "./ReadOnly";
 
-function plural(n: number, word: string): string {
-    return `${n} ${word}${n === 1 ? '' : 's'}`
-}
-
-// Everyone in the campaign, where removing a player also deletes their characters here.
-export function CampaignMemberSettings({ campaignId }: { campaignId: string }) {
-    const [members, setMembers] = useState<CampaignMember[] | null>(null)
-    const [error, setError] = useState<string | null>(null)
+export function CampaignMemberSettings({ campaignId, members }: {
+    campaignId: string,
+    members: CampaignMember[] | null,
+}) {
     const [removing, setRemoving] = useState<CampaignMember | null>(null)
+    const { revalidate } = useRevalidator()
+    const readOnly = useReadOnly()
 
-    useEffect(() => {
-        getMembers(campaignId).then(setMembers).catch(() => setError('Could not load members.'))
-    }, [campaignId])
-
-    function handleRemoved(member: CampaignMember) {
-        setMembers(list => list && list.filter(m => m.userId !== member.userId))
+    function handleRemoved() {
         setRemoving(null)
+        return revalidate()
     }
 
-    const players = members?.filter(m => m.role === 'player').length ?? 0
+    const players = members?.filter(member => member.role === 'player').length ?? 0
 
     return (
         <div className="setting-section">
-            <span className="setting-caption">Members{members && ` · ${plural(players, 'player')}`}</span>
-            {error && <p className="setting-error">{error}</p>}
+            <span className="setting-caption">Members</span>
+
+            {!members && <p className="setting-error">Could not load members.</p>}
+
             {members && players === 0 && (
                 <p className="muted">No players yet. Create an invite link above to bring some in.</p>
             )}
+
             {members && members.length > 0 && (
                 <ul className="member-list">
                     {members.map(member => (
@@ -42,11 +41,9 @@ export function CampaignMemberSettings({ campaignId }: { campaignId: string }) {
                                 </span>
                                 <span className="setting-hint">
                                     {member.role === 'gm' ? 'GM' : 'Player'}
-                                    {' · '}joined {new Date(member.joinedAt).toLocaleDateString()}
-                                    {' · '}{plural(member.characterCount, 'character')}
                                 </span>
                             </div>
-                            {member.role === 'player' && (
+                            {member.role === 'player' && !readOnly && (
                                 <button type="button" className="setting-button setting-button--quiet member__remove"
                                     onClick={() => setRemoving(member)}>
                                     Remove
@@ -62,16 +59,11 @@ export function CampaignMemberSettings({ campaignId }: { campaignId: string }) {
                     phrase={removing.username}
                     confirmLabel="Remove Player"
                     busyLabel="Removing…"
-                    onConfirm={() => removeMember(campaignId, removing.userId).then(() => handleRemoved(removing))}
+                    onConfirm={() => removeMember(campaignId, removing.userId).then(handleRemoved)}
                     onClose={() => setRemoving(null)}
                 >
                     <div className="delete-dialog__body">
-                        <p>
-                            They’ll leave this campaign, and {removing.characterCount === 0
-                                ? 'they have no characters here.'
-                                : <>their {plural(removing.characterCount, 'character')} in it will be permanently deleted.</>}
-                        </p>
-                        <p>Their account isn’t affected. They can rejoin with a new invite link, starting fresh.</p>
+                        <p>Their account isn’t affected, and their characters from this campaign will be moved to their Character Sandbox.</p>
                     </div>
                 </TypeToConfirmDialog>
             )}

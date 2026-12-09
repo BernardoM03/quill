@@ -10,6 +10,7 @@ import './RulesText.css';
 // Renders pack rules text (Markdown with GFM tables) and highlights dice, distances, conditions, terms and named content.
 // Each highlight gets a CSS class such as .rules-dice, .rules-condition or .rules-spell.
 // Words the glossary defines become focusable and show their definition through GlossaryTooltips.
+// The wrapper is data-no-terms, so only those highlighted words open a definition, not the text around them.
 // Raw HTML in the text is never rendered, which is react-markdown's default.
 
 // The parts of the HTML tree (hast) this plugin touches, declared locally to avoid importing hast types.
@@ -68,7 +69,7 @@ export function RulesText({ children, inline = false, className, definitions = t
   const rehypePlugins = useMemo(() => [rulesKeywords(terms)], [terms]);
   const Wrapper = inline ? 'span' : 'div';
   return (
-    <Wrapper className={['rules-text', className].filter(Boolean).join(' ')}>
+    <Wrapper className={['rules-text', className].filter(Boolean).join(' ')} data-no-terms>
       <Markdown remarkPlugins={REMARK_PLUGINS} rehypePlugins={rehypePlugins} components={inline ? INLINE_COMPONENTS : undefined}>{children}</Markdown>
     </Wrapper>
   );

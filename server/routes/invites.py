@@ -1,4 +1,3 @@
-import hashlib
 import secrets
 import uuid
 
@@ -14,20 +13,17 @@ INVITE_MAX_DAYS = 365
 INVITE_MAX_USES = 1000
 INVITE_FIELDS = {'expiresInDays', 'maxUses'}
 
-INVITE_COLUMNS = f'id, max_uses, use_count, expires_at, revoked_at, created_at, expires_at <= {NOW} AS expired'
+INVITE_COLUMNS = f'id, token, max_uses, use_count, expires_at, revoked_at, created_at, expires_at <= {NOW} AS expired'
 
 bp = Blueprint('invites', __name__)
-
-def hash_token(token):
-    return hashlib.sha256(token.encode()).hexdigest()
 
 # Spends one use of the invite and returns its campaign id, or None if the invite isn't active.
 def claim_invite(conn, token):
     row = conn.execute(
-        'UPDATE invites SET use_count = use_count + 1 WHERE token_hash = ? AND revoked_at IS NULL '
+        'UPDATE invites SET use_count = use_count + 1 WHERE token = ? AND revoked_at IS NULL '
         f'AND (expires_at IS NULL OR expires_at > {NOW}) AND (max_uses IS NULL OR use_count < max_uses) '
         'RETURNING campaign_id',
-        (hash_token(token),),
+        (token,),
     ).fetchone()
     return row['campaign_id'] if row else None
 
@@ -43,6 +39,7 @@ def invite_status(row):
 def invite_json(row):
     return {
         'id': row['id'],
+        'token': row['token'],
         'status': invite_status(row),
         'maxUses': row['max_uses'],
         'useCount': row['use_count'],
@@ -91,12 +88,12 @@ def create_invite(campaign_id):
             if not is_gm(conn, campaign_id, user):
                 return error('Campaign not found', 404)
             conn.execute(
-                'INSERT INTO invites (id, campaign_id, created_by, token_hash, max_uses, expires_at) VALUES '
+                'INSERT INTO invites (id, campaign_id, created_by, token, max_uses, expires_at) VALUES '
                 "(?, ?, ?, ?, ?, CASE WHEN ? IS NULL THEN NULL ELSE strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '+' || ? || ' days') END)",
-                (invite_id, campaign_id, user['id'], hash_token(token), max_uses, expires_in_days, expires_in_days),
+                (invite_id, campaign_id, user['id'], token, max_uses, expires_in_days, expires_in_days),
             )
             row = conn.execute(f'SELECT {INVITE_COLUMNS} FROM invites WHERE id = ?', (invite_id,)).fetchone()
-    return jsonify({**invite_json(row), 'token': token}), 201
+    return jsonify(invite_json(row)), 201
 
 # Public so anyone holding the link can check it before joining.
 @bp.get('/invites/<token>')
@@ -107,8 +104,8 @@ def check_invite(token):
         row = conn.execute(
             'SELECT i.max_uses, i.use_count, i.revoked_at, '
             f'i.expires_at <= {NOW} AS expired, c.name AS campaign_name FROM invites i '
-            'JOIN campaigns c ON c.id = i.campaign_id WHERE i.token_hash = ?',
-            (hash_token(token),),
+            'JOIN campaigns c ON c.id = i.campaign_id WHERE i.token = ?',
+            (token,),
         ).fetchone()
     if row is None:
         return error('Invite not found', 404)
@@ -126,8 +123,8 @@ def accept_invite(token):
             user = current_user(conn)
             existing = conn.execute(
                 'SELECT m.campaign_id FROM invites i JOIN memberships m '
-                'ON m.campaign_id = i.campaign_id AND m.user_id = ? WHERE i.token_hash = ?',
-                (user['id'], hash_token(token)),
+                'ON m.campaign_id = i.campaign_id AND m.user_id = ? WHERE i.token = ?',
+                (user['id'], token),
             ).fetchone()
             if existing:
                 return jsonify({'campaignId': existing['campaign_id']}), 200
@@ -147,7 +144,7 @@ def revoke_invite(token):
     with connection() as conn:
         with conn:
             row = conn.execute(
-                'SELECT id, campaign_id FROM invites WHERE token_hash = ? OR id = ?', (hash_token(token), token)
+                'SELECT id, campaign_id FROM invites WHERE token = ? OR id = ?', (token, token)
             ).fetchone()
             if row is None or not is_gm(conn, row['campaign_id'], current_user(conn)):
                 return error('Invite not found', 404)

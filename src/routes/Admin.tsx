@@ -43,7 +43,7 @@ export default function Admin() {
         setMessage(null)
         restoreAccount(account.id)
             .then(result => {
-                setAccounts(list => list && list.filter(a => a.id !== account.id))
+                setAccounts(list => list && list.filter(item => item.id !== account.id))
                 setMessage({ text: describeRestore(result), failed: false })
             })
             .catch(err => setMessage({ text: errorMessage(err, 'Could not restore the account.'), failed: true }))

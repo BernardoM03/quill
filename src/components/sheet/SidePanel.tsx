@@ -21,7 +21,7 @@ export function SidePanel({ label, term, onClose, children }: {
   useEffect(() => {
     // Don't scroll, since the panel is as tall as the sheet and its top may be off screen.
     ref.current?.focus({ preventScroll: true });
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !e.defaultPrevented) closeRef.current(); };
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape' && !event.defaultPrevented) closeRef.current(); };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);

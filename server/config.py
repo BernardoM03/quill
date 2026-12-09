@@ -34,10 +34,10 @@ def _generated_key():
     if not os.path.exists(GENERATED_KEY_PATH):
         # O_EXCL with mode 0o600 creates the key file readable only by this user.
         fd = os.open(GENERATED_KEY_PATH, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-        with os.fdopen(fd, 'w') as f:
-            f.write(secrets.token_hex(32))
-    with open(GENERATED_KEY_PATH) as f:
-        return f.read().strip()
+        with os.fdopen(fd, 'w') as key_file:
+            key_file.write(secrets.token_hex(32))
+    with open(GENERATED_KEY_PATH) as key_file:
+        return key_file.read().strip()
 
 # Precedence: QUILL_SECRET_KEY, then config.toml, then a key generated into data/secret_key.
 # Changing the key signs everyone out.
@@ -82,7 +82,7 @@ def trusted_hosts():
         if not host:
             raise ConfigError(f'QUILL_PUBLIC_URL must be a full URL such as https://quill.example.com, not {public_url!r}.')
         hosts.append(host)
-    hosts += [h.strip().lower() for h in os.environ.get('QUILL_TRUSTED_HOSTS', '').split(',') if h.strip()]
+    hosts += [host.strip().lower() for host in os.environ.get('QUILL_TRUSTED_HOSTS', '').split(',') if host.strip()]
     return list(dict.fromkeys(hosts))
 
 # A header set by a reverse proxy holding the real client IP, such as CF-Connecting-IP for a

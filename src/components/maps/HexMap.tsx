@@ -21,10 +21,10 @@ interface Cell {
 const HexLayer = memo(function HexLayer({ cells }: { cells: Cell[] }) {
   return (
     <>
-      {cells.map(c => <polygon key={c.key} data-hex={c.key} className={c.className} points={c.points} />)}
-      {cells.filter(c => c.dot).map(c => {
-        const [x, y] = hexCentre(c.col, c.row);
-        return <circle key={c.key} className="hexmap__dot" cx={x} cy={y} r={0.16} />;
+      {cells.map(cell => <polygon key={cell.key} data-hex={cell.key} className={cell.className} points={cell.points} />)}
+      {cells.filter(cell => cell.dot).map(cell => {
+        const [x, y] = hexCentre(cell.col, cell.row);
+        return <circle key={cell.key} className="hexmap__dot" cx={x} cy={y} r={0.16} />;
       })}
     </>
   );
@@ -74,7 +74,7 @@ export function HexMap({ grid, land, classes, dots, seaClickable = false, image,
       for (let row = 0; row < grid.rows; row++) add(col, row, landKeys.has(hexKey(col, row)));
     }
     // Later polygons paint over shared edges, so order sea, plain land, then status hexes to keep strong borders whole.
-    const rank = (c: Cell) => (c.className.includes('--sea') ? 0 : classes?.has(c.key) ? 2 : 1);
+    const rank = (cell: Cell) => (cell.className.includes('--sea') ? 0 : classes?.has(cell.key) ? 2 : 1);
     return all.sort((a, b) => rank(a) - rank(b));
   }, [grid, landKeys, classes, dots]);
 
@@ -88,14 +88,14 @@ export function HexMap({ grid, land, classes, dots, seaClickable = false, image,
     return [col, row];
   }
 
-  function handleMove(e: React.PointerEvent<SVGSVGElement>) {
-    const hex = hexAt(e.target);
+  function handleMove(event: React.PointerEvent<SVGSVGElement>) {
+    const hex = hexAt(event.target);
     const key = hex ? hexKey(hex[0], hex[1]) : null;
     if (key !== hover) setHover(key);
   }
 
-  function handleClick(e: React.MouseEvent<SVGSVGElement>) {
-    const hex = hexAt(e.target);
+  function handleClick(event: React.MouseEvent<SVGSVGElement>) {
+    const hex = hexAt(event.target);
     if (hex && onHexClick) onHexClick(hex[0], hex[1], landKeys.has(hexKey(hex[0], hex[1])));
   }
 

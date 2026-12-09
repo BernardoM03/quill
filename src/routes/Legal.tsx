@@ -1,11 +1,10 @@
 import BackButton from '../components/BackButton'
 import { usePackManifests } from '../packs/usePacks'
+import { suspended } from '../packs/suspended'
 import './Legal.css'
 
 // Every content pack's required notices, rendered from the manifests so new packs are always attributed.
 export default function Legal() {
-  const { data: packs, error } = usePackManifests()
-
   return (
     <div className="page legal">
       <BackButton />
@@ -25,16 +24,7 @@ export default function Legal() {
 
       <section className="legal__section">
         <span className="setting-caption">Content packs</span>
-        {error && <p className="muted">Couldn't load the installed packs: {error.message}</p>}
-        {packs?.map(installed => (
-          <article key={installed.id} className="legal__pack">
-            <h4>
-              {installed.name} <span className="legal__license">{installed.license}</span>
-            </h4>
-            {installed.attribution && <p>{installed.attribution}</p>}
-            {installed.modifications && <p>{installed.modifications}</p>}
-          </article>
-        ))}
+        <PackNotices />
       </section>
 
       <section className="legal__section">
@@ -52,3 +42,16 @@ export default function Legal() {
     </div>
   )
 }
+
+// Each installed pack's license and attribution.
+const PackNotices = suspended(function PackNotices() {
+  return usePackManifests().map(installed => (
+    <article key={installed.id} className="legal__pack">
+      <h4>
+        {installed.name} <span className="legal__license">{installed.license}</span>
+      </h4>
+      {installed.attribution && <p>{installed.attribution}</p>}
+      {installed.modifications && <p>{installed.modifications}</p>}
+    </article>
+  ))
+}, <p className="muted">Loading…</p>)

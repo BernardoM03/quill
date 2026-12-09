@@ -3,6 +3,7 @@ import { Fragment, useState, type ReactNode } from 'react';
 import type { CharacterSummary, PlayState, SheetFeature, SheetSpell } from '../../api/characters';
 import type { CharacterScrolls } from '../../api/spells';
 import { useEntry } from '../../packs/usePacks';
+import { suspended } from '../../packs/suspended';
 import { RulesText } from '../RulesText';
 import type { SheetInfo } from './InfoPanel';
 import { InventoryTab } from './InventoryTab';
@@ -103,10 +104,10 @@ function FeatureEntry({ feature, state, canEdit, onChange, meta, ...info }: {
   );
 }
 
-function sourceLabel(f: SheetFeature): string {
-  if (f.source === 'species') return 'Species trait';
-  if (f.source === 'feat') return 'Origin feat';
-  return `${f.source === 'subclass' ? 'Subclass' : 'Class'} · Level ${f.level ?? 1}`;
+function sourceLabel(feature: SheetFeature): string {
+  if (feature.source === 'species') return 'Species trait';
+  if (feature.source === 'feat') return 'Origin feat';
+  return `${feature.source === 'subclass' ? 'Subclass' : 'Class'} · Level ${feature.level ?? 1}`;
 }
 
 type ActionFilter = 'all' | 'action' | 'bonusAction' | 'reaction' | 'other' | 'limited';
@@ -114,12 +115,12 @@ type ActionFilter = 'all' | 'action' | 'bonusAction' | 'reaction' | 'other' | 'l
 function ActionsTab({ character, canEdit, onChange, openInfo, onInfo }: TabProps) {
   const [filter, setFilter] = useState<ActionFilter>('all');
   const { state } = character;
-  const actionable = character.features.filter(f => f.activation !== 'passive' || f.uses);
-  const shown = actionable.filter(f =>
+  const actionable = character.features.filter(feature => feature.activation !== 'passive' || feature.uses);
+  const shown = actionable.filter(feature =>
     filter === 'all' ? true :
-    filter === 'limited' ? !!f.uses :
-    filter === 'other' ? !['action', 'bonusAction', 'reaction'].includes(f.activation) :
-    f.activation === filter);
+    filter === 'limited' ? !!feature.uses :
+    filter === 'other' ? !['action', 'bonusAction', 'reaction'].includes(feature.activation) :
+    feature.activation === filter);
   const str = character.abilities?.STR?.currentModifier ?? null;
   const prof = character.stats?.proficiencyBonus ?? null;
 
@@ -147,9 +148,9 @@ function ActionsTab({ character, canEdit, onChange, openInfo, onInfo }: TabProps
       {shown.length > 0 && (
         <Section title="Features">
           <ul className="details-features">
-            {shown.map(f => (
-              <FeatureEntry key={f.id} feature={f} state={state} canEdit={canEdit} onChange={onChange}
-                meta={ACTIVATION[f.activation]} openInfo={openInfo} onInfo={onInfo} />
+            {shown.map(feature => (
+              <FeatureEntry key={feature.id} feature={feature} state={state} canEdit={canEdit} onChange={onChange}
+                meta={ACTIVATION[feature.activation]} openInfo={openInfo} onInfo={onInfo} />
             ))}
           </ul>
         </Section>
@@ -172,7 +173,7 @@ function SpellsTab({ character, canEdit, onChange, openInfo, onInfo, onPrepare }
   const { state, spells, spellPreparation: preparation } = character;
   const casting = character.stats?.spellcasting;
   const slotLevels = Object.keys(state.spellSlots).sort();
-  const levels = [...new Set(spells.map(s => s.level))].sort((a, b) => a - b);
+  const levels = [...new Set(spells.map(spell => spell.level))].sort((a, b) => a - b);
   const [filter, setFilter] = useState<string>('all');
   const setSlot = (level: string, spent: number) => onChange(
     { spellSlots: { ...state.spellSlots, [level]: { ...state.spellSlots[level], spent } } }, { spentSlots: { [level]: spent } });
@@ -224,7 +225,7 @@ function SpellsTab({ character, canEdit, onChange, openInfo, onInfo, onPrepare }
       )}
       {levels.filter(l => filter === 'all' || String(l) === filter).map(level => (
         <Section key={level} title={ORDINALS[level]}>
-          <SpellTable spells={spells.filter(s => s.level === level)} openInfo={openInfo} onInfo={onInfo} />
+          <SpellTable spells={spells.filter(spell => spell.level === level)} openInfo={openInfo} onInfo={onInfo} />
         </Section>
       ))}
       {spells.length === 0 && (
@@ -239,8 +240,8 @@ function SpellsTab({ character, canEdit, onChange, openInfo, onInfo, onPrepare }
 }
 
 // The line under a spell's name in the side panel, such as "1st Level · Evocation · Concentration".
-function spellMeta(s: SheetSpell, tags: string): string {
-  return [ORDINALS[s.level]?.replace('Cantrips', 'Cantrip'), tags, s.castingTime, s.range, s.duration].filter(Boolean).join(' · ');
+function spellMeta(spell: SheetSpell, tags: string): string {
+  return [ORDINALS[spell.level]?.replace('Cantrips', 'Cantrip'), tags, spell.castingTime, spell.range, spell.duration].filter(Boolean).join(' · ');
 }
 
 function SpellTable({ spells, ...info }: { spells: SheetSpell[] } & InfoProps) {
@@ -248,19 +249,19 @@ function SpellTable({ spells, ...info }: { spells: SheetSpell[] } & InfoProps) {
     <table className="details-table details-table--spells">
       <thead><tr><th>Name</th><th>Time</th><th>Range</th><th>Duration</th></tr></thead>
       <tbody>
-        {spells.map(s => {
-          const tags = [s.school && s.school[0].toUpperCase() + s.school.slice(1), s.concentration && 'Concentration', s.ritual && 'Ritual',
-            s.alwaysPrepared && 'Always prepared', !s.prepared && 'Not prepared']
+        {spells.map(spell => {
+          const tags = [spell.school && spell.school[0].toUpperCase() + spell.school.slice(1), spell.concentration && 'Concentration', spell.ritual && 'Ritual',
+            spell.alwaysPrepared && 'Always prepared', !spell.prepared && 'Not prepared']
             .filter(Boolean).join(' · ');
           return (
-            <tr key={s.id} className={s.prepared ? undefined : 'details-table__row--muted'}>
+            <tr key={spell.id} className={spell.prepared ? undefined : 'details-table__row--muted'}>
               <td>
-                <InfoButton {...info} info={{ id: s.id, title: s.name, meta: spellMeta(s, tags), text: s.description ?? '' }} />
+                <InfoButton {...info} info={{ id: spell.id, title: spell.name, meta: spellMeta(spell, tags), text: spell.description ?? '' }} />
                 <span className="details-table__sub">{tags}</span>
               </td>
-              <td>{s.castingTime ?? '—'}</td>
-              <td>{s.range ?? '—'}</td>
-              <td>{s.duration ?? '—'}</td>
+              <td>{spell.castingTime ?? '—'}</td>
+              <td>{spell.range ?? '—'}</td>
+              <td>{spell.duration ?? '—'}</td>
             </tr>
           );
         })}
@@ -274,9 +275,9 @@ type FeatureFilter = 'all' | 'class' | 'species' | 'feat';
 function FeaturesTab({ character, canEdit, onChange, openInfo, onInfo }: TabProps) {
   const [filter, setFilter] = useState<FeatureFilter>('all');
   const groups: [FeatureFilter, string, SheetFeature[]][] = [
-    ['class', 'Class Features', character.features.filter(f => f.source === 'class' || f.source === 'subclass')],
-    ['species', 'Species Traits', character.features.filter(f => f.source === 'species')],
-    ['feat', 'Feats', character.features.filter(f => f.source === 'feat')],
+    ['class', 'Class Features', character.features.filter(feature => feature.source === 'class' || feature.source === 'subclass')],
+    ['species', 'Species Traits', character.features.filter(feature => feature.source === 'species')],
+    ['feat', 'Feats', character.features.filter(feature => feature.source === 'feat')],
   ];
   return (
     <>
@@ -286,7 +287,7 @@ function FeaturesTab({ character, canEdit, onChange, openInfo, onInfo }: TabProp
         <Section key={id} title={title}>
           {list.length === 0 ? <p className="details-empty">None.</p> : (
             <ul className="details-features">
-              {list.map(f => <FeatureEntry key={f.id} feature={f} state={character.state} canEdit={canEdit} onChange={onChange} meta={sourceLabel(f)}
+              {list.map(feature => <FeatureEntry key={feature.id} feature={feature} state={character.state} canEdit={canEdit} onChange={onChange} meta={sourceLabel(feature)}
                 openInfo={openInfo} onInfo={onInfo} />)}
             </ul>
           )}
@@ -311,10 +312,10 @@ function Writing({ text, empty }: { text: string, empty: string }) {
   return text ? <p className="details-writing">{text}</p> : <p className="details-empty">{empty}</p>;
 }
 
-function BackgroundTab({ character }: TabProps) {
+const BackgroundTab = suspended(function BackgroundTab({ character }: TabProps) {
   const details = (character.draft.details ?? {}) as Record<string, unknown>;
   const backgroundId = typeof character.draft.background === 'string' ? character.draft.background : '';
-  const { entry: background } = useEntry('origins', backgroundId);
+  const background = useEntry('origins', backgroundId);
   const [filter, setFilter] = useState<'all' | 'background' | 'characteristics' | 'appearance'>('all');
   const add = 'None yet.';
   return (
@@ -346,7 +347,7 @@ function BackgroundTab({ character }: TabProps) {
       )}
     </>
   );
-}
+});
 
 function NotesTab({ character }: TabProps) {
   const details = (character.draft.details ?? {}) as Record<string, unknown>;

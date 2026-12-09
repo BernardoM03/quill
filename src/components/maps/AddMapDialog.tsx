@@ -36,16 +36,16 @@ export function AddMapDialog({ campaignId, onCreated, onClose }: {
     dialogRef.current?.showModal();
   }, []);
 
-  function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
-    const picked = e.target.files?.[0] ?? null;
+  function handleFile(event: React.ChangeEvent<HTMLInputElement>) {
+    const picked = event.target.files?.[0] ?? null;
     setFile(picked);
     setError(null);
     // Start the name from the file's, until the GM types their own.
     if (picked && !name.trim()) setName(picked.name.replace(/\.[^.]+$/, '').slice(0, MAP_NAME_MAX_LENGTH));
   }
 
-  function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
+  function handleSubmit(event: React.FormEvent) {
+    event.preventDefault();
     if (!file || !name.trim() || busy) return;
     setBusy(true);
     setError(null);
@@ -73,15 +73,15 @@ export function AddMapDialog({ campaignId, onCreated, onClose }: {
           <label className="map-field">
             Name
             <input className="map-input" value={name} maxLength={MAP_NAME_MAX_LENGTH} required disabled={busy}
-              onChange={e => setName(e.target.value)} />
+              onChange={event => setName(event.target.value)} />
           </label>
           <fieldset className="add-map__kinds">
             <legend>Kind</legend>
-            {KINDS.map(k => (
-              <label key={k.value} className={`add-map__kind${k.available ? '' : ' add-map__kind--later'}`}>
-                <input type="radio" name="map-kind" value={k.value} checked={kind === k.value} disabled={!k.available || busy}
-                  onChange={() => setKind(k.value)} />
-                {k.label}{!k.available && ' (coming later)'}
+            {KINDS.map(option => (
+              <label key={option.value} className={`add-map__kind${option.available ? '' : ' add-map__kind--later'}`}>
+                <input type="radio" name="map-kind" value={option.value} checked={kind === option.value} disabled={!option.available || busy}
+                  onChange={() => setKind(option.value)} />
+                {option.label}{!option.available && ' (coming later)'}
               </label>
             ))}
           </fieldset>

@@ -8,9 +8,10 @@ import {
     type AbilityRoll, type BackgroundOption, type CharacterDisguise, type CharacterDraft, type CharacterOptions, type ChoicePicks,
     type CreatedCharacter, type DraftCheck, type DraftError, type TakenOptions,
 } from "../api/characters";
-import { createDraft, getDraft, rollAbilities, saveDraft } from "../api/drafts";
+import { createDraft, getDraft, listDrafts, rollAbilities, saveDraft, type DraftSummary } from "../api/drafts";
 import { getUser } from "../api/users";
 import BackButton from "../components/BackButton";
+import ResumeDraftDialog from "../components/ResumeDraftDialog";
 import { AbilitiesStep } from "../components/characterWizard/AbilitiesStep";
 import { AbilitySummaryContext } from "../components/characterWizard/abilitySummaryContext";
 import { BackgroundStep } from "../components/characterWizard/BackgroundStep";
@@ -143,8 +144,10 @@ export default function NewCharacter() {
     const draftId = useRef<string | null>(searchParams.get('draft'))
     // Pending first save, so later saves wait for it instead of creating another draft.
     const creatingDraft = useRef<Promise<string> | null>(null)
-    // False while a reopened draft loads, so nothing is saved over it first.
-    const [loaded, setLoaded] = useState(() => !searchParams.get('draft') && !characterID)
+    // False while a reopened draft loads, or while a new character waits on the one-draft check, so nothing is saved first.
+    const [loaded, setLoaded] = useState(false)
+    // The player's draft in progress, when they start a new character while one exists.
+    const [existingDraft, setExistingDraft] = useState<DraftSummary | null>(null)
     // The edited character's level, which may differ from the campaign's starting level.
     const [characterLevel, setCharacterLevel] = useState<number | null>(null)
     const [saveState, setSaveState] = useState<'saved' | 'saving' | 'failed' | null>(null)
@@ -230,12 +233,21 @@ export default function NewCharacter() {
                 setDisguise(character.disguise ?? {})
                 setCharacterLevel(character.editLevel)
                 setCampaigns(character.campaignId ? [{ id: character.campaignId, name: character.campaignName ?? '' }] : [])
-                setAttempted(new Set(STEPS.map(s => s.id)))
-                const firstProblemStep = STEPS.findIndex(s => character.problems.some(p => stepForField(p.field) === s.id))
+                setAttempted(new Set(STEPS.map(wizardStep => wizardStep.id)))
+                const firstProblemStep = STEPS.findIndex(wizardStep => character.problems.some(problem => stepForField(problem.field) === wizardStep.id))
                 if (firstProblemStep > 0) setStepIndex(firstProblemStep)
                 setLoaded(true)
             })
             .catch(() => setNotFound(true))
+    }, [characterID])
+
+    // A player keeps one draft: starting a new character with one in progress asks to discard it first.
+    useEffect(() => {
+        if (characterID || draftId.current) return
+        listDrafts()
+            .then(drafts => drafts.length ? setExistingDraft(drafts[0]) : setLoaded(true))
+            // The server refuses a second draft anyway, so a failed check needn't block the wizard.
+            .catch(() => setLoaded(true))
     }, [characterID])
 
     useEffect(() => {
@@ -244,7 +256,7 @@ export default function NewCharacter() {
             .then(saved => {
                 setDraft(current => ({ ...current, ...saved.draft, campaignId: saved.campaignId ?? SANDBOX }))
                 setRolls(saved.rolls)
-                const savedStep = STEPS.findIndex(s => s.id === saved.step)
+                const savedStep = STEPS.findIndex(wizardStep => wizardStep.id === saved.step)
                 if (savedStep > 0) setStepIndex(savedStep)
             })
             // The draft is gone (created, deleted or the player left the campaign), so start fresh.
@@ -277,11 +289,11 @@ export default function NewCharacter() {
                 if (!current) return
                 setOptions(loadedOptions)
                 // The card on show counts as the pick, so preselect the first of each.
-                setDraft(d => ({
-                    ...d,
-                    ...(d.species || loadedOptions.species.length === 0 ? {} : { species: loadedOptions.species[0].id, speciesChoices: {} }),
-                    ...(d.background || loadedOptions.backgrounds.length === 0 ? {} : { background: loadedOptions.backgrounds[0].id, backgroundChoices: {} }),
-                    ...(d.class || loadedOptions.classes.length === 0 ? {} : { class: loadedOptions.classes[0].id, classChoices: {} }),
+                setDraft(previous => ({
+                    ...previous,
+                    ...(previous.species || loadedOptions.species.length === 0 ? {} : { species: loadedOptions.species[0].id, speciesChoices: {} }),
+                    ...(previous.background || loadedOptions.backgrounds.length === 0 ? {} : { background: loadedOptions.backgrounds[0].id, backgroundChoices: {} }),
+                    ...(previous.class || loadedOptions.classes.length === 0 ? {} : { class: loadedOptions.classes[0].id, classChoices: {} }),
                 }))
             })
             .catch(() => current && setOptionsFailed(true))
@@ -432,8 +444,8 @@ export default function NewCharacter() {
                 .then(() => navigate(`/characters/${created.id}`, { replace: true })))
     }
 
-    function handleNext(e: React.SubmitEvent<HTMLFormElement>) {
-        e.preventDefault()
+    function handleNext(event: React.SubmitEvent<HTMLFormElement>) {
+        event.preventDefault()
         if (step.id === 'campaign') {
             if (!draft.campaignId) {
                 setCampaignError('Choose a campaign, or the Character Sandbox.')
@@ -453,7 +465,7 @@ export default function NewCharacter() {
                     return
                 }
                 // Steps can be skipped from the bar, so send the player to the first unfinished one before creating.
-                const unfinishedStep = isLastStep ? STEPS.findIndex(s => found.some(error => stepForField(error.field) === s.id)) : -1
+                const unfinishedStep = isLastStep ? STEPS.findIndex(wizardStep => found.some(error => stepForField(error.field) === wizardStep.id)) : -1
                 if (unfinishedStep >= 0) {
                     setAttempted(a => new Set(a).add(STEPS[unfinishedStep].id))
                     setStepIndex(unfinishedStep)
@@ -494,17 +506,17 @@ export default function NewCharacter() {
                 const wrong = found.filter(error => !error.incomplete)
                 if (wrong.length > 0) {
                     // Campaign-wide errors show on every step, so the player stays put for those.
-                    const wrongStep = STEPS.findIndex(s => wrong.some(error => stepForField(error.field) === s.id))
-                    setAttempted(new Set(STEPS.map(s => s.id)))
+                    const wrongStep = STEPS.findIndex(wizardStep => wrong.some(error => stepForField(error.field) === wizardStep.id))
+                    setAttempted(new Set(STEPS.map(wizardStep => wizardStep.id)))
                     if (wrongStep >= 0) setStepIndex(wrongStep)
                     setSaving(false)
                     jumpToFirstError(wrongStep >= 0, wrong.map(error => error.message))
                     return
                 }
-                const unfinishedStep = STEPS.findIndex(s => found.some(error => stepForField(error.field) === s.id))
+                const unfinishedStep = STEPS.findIndex(wizardStep => found.some(error => stepForField(error.field) === wizardStep.id))
                 if (unfinishedStep < 0) return finish()
                 if (editing) {
-                    setAttempted(new Set(STEPS.map(s => s.id)))
+                    setAttempted(new Set(STEPS.map(wizardStep => wizardStep.id)))
                     setStepIndex(unfinishedStep)
                     setSaveError('Finish the marked steps to save these changes.')
                     setSaving(false)
@@ -545,6 +557,17 @@ export default function NewCharacter() {
             <BackButton/>
             <span className="setting-caption">{chosenCampaignName ?? ' '}</span>
             <h1>{editing ? `Edit ${draft.name || 'Character'}` : 'New Character'}</h1>
+            {existingDraft && (
+                <ResumeDraftDialog
+                    draft={existingDraft}
+                    onDiscarded={() => { setExistingDraft(null); setLoaded(true) }}
+                    onCancel={() => {
+                        const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0
+                        if (idx > 0) navigate(-1)
+                        else navigate('/', { replace: true })
+                    }}
+                />
+            )}
             {saveState && (
                 <span className="setting-hint" aria-live="polite">
                     {saveState === 'saving' ? 'Saving draft…' : saveState === 'saved' ? 'Draft saved' : 'Couldn’t save the draft'}
@@ -554,24 +577,24 @@ export default function NewCharacter() {
             <nav className="wizard__progress" aria-label="Steps">
                 <div className="wizard__bar">
                     <ol className="wizard__steps">
-                        {STEPS.map((s, i) => {
-                            const locked = s.id === 'campaign' ? campaignFixed : !draft.campaignId
+                        {STEPS.map((wizardStep, i) => {
+                            const locked = wizardStep.id === 'campaign' ? campaignFixed : !draft.campaignId
                             // A step is done once visited with nothing wrong, and otherwise keeps its number.
-                            const hasProblems = errors.some(error => belongsToStep(error.field, s.id))
-                            const visited = i < stepIndex || attempted.has(s.id)
+                            const hasProblems = errors.some(error => belongsToStep(error.field, wizardStep.id))
+                            const visited = i < stepIndex || attempted.has(wizardStep.id)
                             const state = i === stepIndex ? 'current'
-                                : (s.id === 'campaign' && campaignFixed) || (visited && !hasProblems) ? 'done'
+                                : (wizardStep.id === 'campaign' && campaignFixed) || (visited && !hasProblems) ? 'done'
                                 : 'todo'
                             return (
-                                <li key={s.id} className={`wizard__step wizard__step--${state}`}
-                                    title={s.id === 'campaign' && campaignFixed ? 'The campaign is already decided.' : undefined}>
+                                <li key={wizardStep.id} className={`wizard__step wizard__step--${state}`}
+                                    title={wizardStep.id === 'campaign' && campaignFixed ? 'The campaign is already decided.' : undefined}>
                                     <button type="button" className="wizard__step-button"
                                         aria-current={i === stepIndex ? 'step' : undefined}
                                         disabled={saving || locked}
                                         onClick={() => setStepIndex(i)}>
                                         <span className="wizard__step-number" aria-hidden="true">{state === 'done' ? '✓' : i + 1}</span>
-                                        <StepIcon step={s.id} />
-                                        <span className="wizard__step-label">{s.label}</span>
+                                        <StepIcon step={wizardStep.id} />
+                                        <span className="wizard__step-label">{wizardStep.label}</span>
                                     </button>
                                 </li>
                             )

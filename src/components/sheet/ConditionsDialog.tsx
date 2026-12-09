@@ -1,5 +1,6 @@
 import type { PlayState } from '../../api/characters';
 import { useCollection } from '../../packs/usePacks';
+import { suspended } from '../../packs/suspended';
 import '../RulesText.css';
 import type { PlayChange } from './SheetPlay';
 import '../DeleteCampaignDialog.css';
@@ -14,13 +15,13 @@ const EXHAUSTION_LEVELS = [0, 1, 2, 3, 4, 5, 6];
 // Every installed condition with an on/off switch, and exhaustion last as a level up to 6.
 // Condition names show their rules as tooltips, and changes save like the rest of the sheet.
 // Without canEdit the switches are shown but disabled.
-export function ConditionsDialog({ state, canEdit, onChange, onClose }: {
+function ConditionsDialogBody({ state, canEdit, onChange, onClose }: {
   state: PlayState, canEdit: boolean, onChange: PlayChange, onClose: () => void,
 }) {
-  const { data: conditions, error } = useCollection('conditions');
+  const conditions = useCollection('conditions');
 
-  const list = conditions ? [...conditions.values()].filter(c => c.id !== EXHAUSTION_ID).sort((a, b) => a.name.localeCompare(b.name)) : [];
-  const exhaustion = conditions?.get(EXHAUSTION_ID);
+  const list = [...conditions.values()].filter(condition => condition.id !== EXHAUSTION_ID).sort((first, second) => first.name.localeCompare(second.name));
+  const exhaustion = conditions.get(EXHAUSTION_ID);
 
   function toggle(id: string) {
     const next = state.conditions.includes(id) ? state.conditions.filter(c => c !== id) : [...state.conditions, id];
@@ -43,17 +44,15 @@ export function ConditionsDialog({ state, canEdit, onChange, onClose }: {
         <button type="button" className="rest-dialog__close" aria-label="Close" onClick={onClose}>×</button>
       </div>
 
-      {error && <p className="delete-dialog__error">Couldn’t load the conditions. Check your connection and reopen this.</p>}
-      {!conditions && !error && <p className="muted">Loading…</p>}
 
       <ul className="conditions-dialog__list">
-        {list.map(c => (
-          <li key={c.id} className="conditions-dialog__item">
+        {list.map(condition => (
+          <li key={condition.id} className="conditions-dialog__item">
             <div className="conditions-dialog__row">
               <label className="conditions-dialog__toggle toggle-row">
-                {term(c.name)}
+                {term(condition.name)}
                 <input type="checkbox" role="switch" className="toggle-input" disabled={!canEdit}
-                  checked={state.conditions.includes(c.id)} onChange={() => toggle(c.id)} />
+                  checked={state.conditions.includes(condition.id)} onChange={() => toggle(condition.id)} />
                 <span className="toggle" aria-hidden="true" />
               </label>
             </div>
@@ -86,3 +85,5 @@ export function ConditionsDialog({ state, canEdit, onChange, onClose }: {
     </SidePanel>
   );
 }
+
+export const ConditionsDialog = suspended(ConditionsDialogBody);

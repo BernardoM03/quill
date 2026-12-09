@@ -10,8 +10,8 @@ import './Sheet.css';
 export function DefensesPanel({ defenses, onClose }: { defenses: SheetStats['defenses'] | null, onClose: () => void }) {
   const rows = defenseRows(defenses);
   const groups = [
-    ['Resistances', 'resistance', rows.filter(r => r.kind === 'R')],
-    ['Immunities', 'immunity', rows.filter(r => r.kind === 'I')],
+    ['Resistances', 'resistance', rows.filter(row => row.kind === 'R')],
+    ['Immunities', 'immunity', rows.filter(row => row.kind === 'I')],
   ] as const;
   return (
     <SidePanel label="Defenses" onClose={onClose}>
@@ -24,12 +24,12 @@ export function DefensesPanel({ defenses, onClose }: { defenses: SheetStats['def
           <h3 className="rest-dialog__heading"><span className="rules-defined" data-term={term} tabIndex={0}>{title}</span></h3>
           {list.length === 0 ? <p className="muted">None</p> : (
             <ul className="sheet-defenses__list defenses-panel__list">
-              {list.map(r => <DefenseRow key={r.kind + r.name} row={r} />)}
+              {list.map(row => <DefenseRow key={row.kind + row.name} row={row} />)}
             </ul>
           )}
         </div>
       ))}
-      {rows.some(r => r.condition) && (
+      {rows.some(row => row.condition) && (
         <p className="sheet-box__note">* Only while the named feature is active (hover the * to see which).</p>
       )}
       <div className="delete-dialog__actions">

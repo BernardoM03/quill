@@ -26,8 +26,8 @@ export default function TypeToConfirmDialog({ title, phrase, confirmLabel, busyL
     dialogRef.current?.showModal()
   }, [])
 
-  function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
-    e.preventDefault()
+  function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
+    event.preventDefault()
     if (!matches || busy) return
     if (isControlled) {
       onConfirm()
@@ -54,7 +54,7 @@ export default function TypeToConfirmDialog({ title, phrase, confirmLabel, busyL
             autoFocus
             autoComplete="off"
             spellCheck={false}
-            onChange={e => setTyped(e.target.value)}
+            onChange={event => setTyped(event.target.value)}
           />
         </label>
         {error && <p className="delete-dialog__error">{error}</p>}

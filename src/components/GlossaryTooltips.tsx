@@ -7,8 +7,9 @@ import { termsIn } from './rulesTerms';
 import './RulesText.css';
 
 // App-wide rules definitions, mounted once and listening on the whole document.
-// Words RulesText marked (data-term) open on hover, focus or tap.
-// Other text naming a defined term opens once the pointer rests on it.
+// Words RulesText marked (data-term) open on hover, focus or tap, anywhere.
+// Plain text naming a defined term opens once the pointer rests on it, but only inside a data-terms element,
+// so names and other free text elsewhere never trigger a definition.
 // A corner switch turns hover off for this device, while tap and focus keep working.
 
 const STORAGE_KEY = 'quill.tooltips';
@@ -26,8 +27,8 @@ const CLOSE_DELAY_MS = 150;
 const RETRY_DELAY_MS = 30_000;
 // Text nodes longer than this aren't searched under the pointer.
 const MAX_SEARCHED_TEXT = 5000;
-// Elements whose text the pointer search ignores.
-// data-no-terms also opts a subtree out unless a nearer data-terms opts it back in.
+// Elements whose text the pointer search ignores, even inside data-terms.
+// The search runs only under a data-terms element with no nearer data-no-terms.
 const SKIPPED_ELEMENTS = 'input, textarea, select, [contenteditable=""], [contenteditable="true"], .rules-popover';
 
 interface Opened {
@@ -99,7 +100,7 @@ export function GlossaryTooltips() {
     const showTermElement = (element: HTMLElement) => show(element.dataset.term ?? '', element.getBoundingClientRect(), element, false);
     const isInPopover = (target: EventTarget | null) => target instanceof Node && !!popoverRef.current?.contains(target);
     const isOptedOut = (target: Element) =>
-      target.closest(SKIPPED_ELEMENTS) || target.closest('[data-no-terms], [data-terms]')?.hasAttribute('data-no-terms');
+      target.closest(SKIPPED_ELEMENTS) || !target.closest('[data-no-terms], [data-terms]')?.hasAttribute('data-terms');
 
     // Shows the defined term under the pointer in target's direct text nodes, if any.
     // Text inside a child element would have made that child the target instead.
@@ -122,41 +123,41 @@ export function GlossaryTooltips() {
       }
     };
 
-    const onOver = (e: MouseEvent) => {
-      const element = termElementOf(e.target);
+    const onOver = (event: MouseEvent) => {
+      const element = termElementOf(event.target);
       if (!element || !latest.current.enabled || pinned.current || isInPopover(element)) return;
       window.clearTimeout(restTimer);
       showTermElement(element);
     };
-    const onOut = (e: MouseEvent) => {
-      if (termElementOf(e.target) && !pinned.current) closeSoon();
+    const onOut = (event: MouseEvent) => {
+      if (termElementOf(event.target) && !pinned.current) closeSoon();
     };
-    const onMove = (e: MouseEvent) => {
+    const onMove = (event: MouseEvent) => {
       window.clearTimeout(restTimer);
       if (!latest.current.enabled || pinned.current) return;
-      const target = e.target;
+      const target = event.target;
       if (!(target instanceof Element) || isInPopover(target) || termElementOf(target)) return;
       const current = latest.current.open;
       if (current?.auto) {
-        if (isWithin(current.rect, e.clientX, e.clientY, 3)) { window.clearTimeout(closeTimer.current); return; }
+        if (isWithin(current.rect, event.clientX, event.clientY, 3)) { window.clearTimeout(closeTimer.current); return; }
         closeSoon();
       }
       // Skip while a button is held, such as when selecting text or dragging a slider.
-      if (e.buttons) return;
-      const { clientX, clientY } = e;
+      if (event.buttons) return;
+      const { clientX, clientY } = event;
       restTimer = window.setTimeout(() => showTermUnderPointer(target, clientX, clientY), REST_DELAY_MS);
     };
     const onLeave = () => { window.clearTimeout(restTimer); if (!pinned.current) closeSoon(); };
-    const onFocus = (e: FocusEvent) => { const element = termElementOf(e.target); if (element) showTermElement(element); };
-    const onBlur = (e: FocusEvent) => { if (termElementOf(e.target)) { pinned.current = false; setOpen(null); } };
+    const onFocus = (event: FocusEvent) => { const element = termElementOf(event.target); if (element) showTermElement(element); };
+    const onBlur = (event: FocusEvent) => { if (termElementOf(event.target)) { pinned.current = false; setOpen(null); } };
     // Touch screens have no hover, so a tap pins the popover open.
-    const onClick = (e: MouseEvent) => {
-      const element = termElementOf(e.target);
+    const onClick = (event: MouseEvent) => {
+      const element = termElementOf(event.target);
       if (!element) {
-        if (pinned.current && !isInPopover(e.target)) { pinned.current = false; setOpen(null); }
+        if (pinned.current && !isInPopover(event.target)) { pinned.current = false; setOpen(null); }
         return;
       }
-      e.preventDefault();
+      event.preventDefault();
       pinned.current = !(pinned.current && latest.current.open?.key === element.dataset.term);
       if (pinned.current) showTermElement(element); else setOpen(null);
     };
@@ -187,8 +188,8 @@ export function GlossaryTooltips() {
   useEffect(() => {
     if (!open) return;
     const close = () => { pinned.current = false; setOpen(null); };
-    const onScroll = (e: Event) => { if (!popoverRef.current?.contains(e.target as Node)) close(); };
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close();
+    const onScroll = (event: Event) => { if (!popoverRef.current?.contains(event.target as Node)) close(); };
+    const onKey = (event: KeyboardEvent) => event.key === 'Escape' && close();
     window.addEventListener('scroll', onScroll, true);
     window.addEventListener('resize', close);
     window.addEventListener('keydown', onKey);

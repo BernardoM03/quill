@@ -15,17 +15,17 @@ const packs = readdirSync(PACKS_DIR)
   .filter((dir) => existsSync(`${PACKS_DIR}/${dir}/pack.json`))
   .map((dir) => {
     const manifest = readJson(`${PACKS_DIR}/${dir}/pack.json`);
-    const files = readdirSync(`${PACKS_DIR}/${dir}`).filter((f) => f.endsWith('.json') && f !== 'pack.json');
-    const entities = files.flatMap((f) => readJson(`${PACKS_DIR}/${dir}/${f}`));
+    const files = readdirSync(`${PACKS_DIR}/${dir}`).filter((file) => file.endsWith('.json') && file !== 'pack.json');
+    const entities = files.flatMap((file) => readJson(`${PACKS_DIR}/${dir}/${file}`));
     return { manifest, entities };
   });
 
-const entities = packs.flatMap((p) => p.entities);
+const entities = packs.flatMap((pack) => pack.entities);
 
 const common = readJson('schemas/common.schema.json');
 const knownEffectTypes = new Set([
   ...common.$defs.coreEffectType.enum,
-  ...packs.flatMap((p) => p.manifest.providesEffectTypes ?? []),
+  ...packs.flatMap((pack) => pack.manifest.providesEffectTypes ?? []),
 ]);
 
 // Ids defined anywhere: each entry's own id, plus ids of things nested inside it.
@@ -39,8 +39,8 @@ for (const entity of entities) {
 }
 
 // Matches a namespaced id like "srd-5.2:spell/acid-arrow" for any installed pack.
-const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const packIdPattern = packs.map((p) => escapeRegex(p.manifest.id)).join('|');
+const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const packIdPattern = packs.map((pack) => escapeRegex(pack.manifest.id)).join('|');
 const ID_REGEX = new RegExp(`(?:${packIdPattern}):[a-z-]+/[a-z0-9-]+`, 'g');
 const CHOICE_REF_REGEX = /\$choice:([A-Za-z0-9-]+)/g;
 
@@ -85,7 +85,7 @@ function checkUnknownIds(entity, text) {
 }
 
 function checkChoiceRefs(entity, text, objects) {
-  const choiceIds = new Set(objects.filter(isChoice).map((c) => c.id));
+  const choiceIds = new Set(objects.filter(isChoice).map((choice) => choice.id));
   for (const [, id] of text.matchAll(CHOICE_REF_REGEX)) {
     if (!choiceIds.has(id)) report('choice', `$choice:${id}`, entity.name);
   }
@@ -142,7 +142,7 @@ checkSpellListLoops();
 const onlyKinds = process.argv.slice(2);
 const rows = [...problems]
   .filter(([, { kind }]) => onlyKinds.length === 0 || onlyKinds.includes(kind))
-  .sort(([a], [b]) => a.localeCompare(b));
+  .sort(([first], [second]) => first.localeCompare(second));
 
 for (const [key, { entries }] of rows) {
   console.log(`${key} <- ${[...entries].sort().join(', ')}`);

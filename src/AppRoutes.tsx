@@ -21,7 +21,7 @@ import { loginLoader, loginAction } from './loaders/loginRoute';
 import { homeLoader } from './loaders/homeRoute'
 import { setupAction, setupLoader } from './loaders/setupRoute'
 import { requireAdmin } from './loaders/requireAdmin';
-import { setupCampaignNameAction, campaignSettingsLoader, campaignSettingsAction } from './loaders/campaignRoute';
+import { setupCampaignNameAction, campaignSettingsLoader, campaignSettingsNameAction, campaignSettingsDescriptionAction } from './loaders/campaignRoute';
 
 
 export default function AppRoutes(): RouteObject[] {
@@ -37,7 +37,15 @@ export default function AppRoutes(): RouteObject[] {
         { path: "/account", element: <AccountSettings />, loader: homeLoader},
         { path: "/admin", element: <Admin /> },
         { path: "/campaign/setup", element: <CampaignSetup />, loader: requireAdmin, action: setupCampaignNameAction},
-        { path: "/campaign/:campaignID/settings", element: <CampaignSettings />, loader: campaignSettingsLoader, action: campaignSettingsAction },
+        {
+          path: "/campaign/:campaignID/settings",
+          element: <CampaignSettings />,
+          loader: campaignSettingsLoader,
+          children: [
+            { path: "name", action: campaignSettingsNameAction },
+            { path: "description", action: campaignSettingsDescriptionAction },
+          ],
+        },
         { path: "/campaign/:campaignID", element: <CampaignView /> },
         { path: "/campaign/:campaignID/maps/:mapID", element: <MapPage /> },
         { path: "/campaigns/:campaignID/characters/new", element: <NewCharacter /> },

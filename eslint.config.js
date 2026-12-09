@@ -18,5 +18,9 @@ export default defineConfig([
     languageOptions: {
       globals: globals.browser,
     },
+    rules: {
+      // suspended() (src/packs/suspended.tsx) wraps a component in its own Suspense boundary.
+      'react-refresh/only-export-components': ['error', { allowConstantExport: true, extraHOCs: ['suspended'] }],
+    },
   },
 ])

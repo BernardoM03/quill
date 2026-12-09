@@ -35,15 +35,15 @@ const $refOptions = {
 };
 
 // "magic-item" -> "MagicItem"
-const pascal = stem => stem.replace(/(^|-)(\w)/g, (_, __, c) => c.toUpperCase());
+const pascal = stem => stem.replace(/(^|-)(\w)/g, (_, __, char) => char.toUpperCase());
 
 // Every *.schema.json in dir (common.schema.json is only referenced) -> one .ts file in out.
 async function generate(dir, out, label) {
   rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
   const stems = readdirSync(dir)
-    .filter(f => f.endsWith('.schema.json') && f !== 'common.schema.json')
-    .map(f => f.replace('.schema.json', ''))
+    .filter(file => file.endsWith('.schema.json') && file !== 'common.schema.json')
+    .map(file => file.replace('.schema.json', ''))
     .sort();
   for (const stem of stems) {
     const schema = readSchema(join(dir, `${stem}.schema.json`));

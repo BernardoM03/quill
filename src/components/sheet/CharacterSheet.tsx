@@ -64,8 +64,8 @@ function PortraitControl({ character, portrait }: { character: CharacterSummary,
 
   useEffect(() => {
     if (!open) return;
-    const close = (e: MouseEvent | KeyboardEvent) => {
-      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !wrapper.current?.contains(e.target as Node)) setOpen(false);
+    const close = (event: MouseEvent | KeyboardEvent) => {
+      if (event instanceof KeyboardEvent ? event.key === 'Escape' : !wrapper.current?.contains(event.target as Node)) setOpen(false);
     };
     document.addEventListener('mousedown', close);
     document.addEventListener('keydown', close);
@@ -154,10 +154,10 @@ export function CharacterSheet({ character, canEdit, isOwner, stateError, onStat
   const [scrollSnapshot, setScrollSnapshot] = useState<SpellScroll | null>(null);
   const openScrollId = typeof panel === 'string' && panel.startsWith('scroll:') ? panel.slice('scroll:'.length) : null;
   const openScroll = openScrollId === null ? null
-    : (scrolls && scrolls !== 'failed' ? scrolls.scrolls.find(s => s.id === openScrollId) : undefined)
+    : (scrolls && scrolls !== 'failed' ? scrolls.scrolls.find(scroll => scroll.id === openScrollId) : undefined)
       ?? (scrollSnapshot?.id === openScrollId ? scrollSnapshot : null);
   const openScrollPanel = (id: string) => {
-    setScrollSnapshot(scrolls && scrolls !== 'failed' ? scrolls.scrolls.find(s => s.id === id) ?? null : null);
+    setScrollSnapshot(scrolls && scrolls !== 'failed' ? scrolls.scrolls.find(scroll => scroll.id === id) ?? null : null);
     setPanel(`scroll:${id}`);
   };
 

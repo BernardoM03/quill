@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { Link, useRevalidator } from 'react-router-dom'
 
-import type { DraftSummary } from '../api/drafts'
-import DeleteDraftDialog from './DeleteDraftDialog'
+import { deleteDraft, type DraftSummary } from '../api/drafts'
+import ConfirmDialog from './ConfirmDialog'
 
 // Once a delete succeeds the home page reloads its data, and this card is gone.
 export default function DraftCard({ draft }: { draft: DraftSummary }) {
@@ -18,7 +18,9 @@ export default function DraftCard({ draft }: { draft: DraftSummary }) {
       <div className="character-row__info">
         <Link to={wizard} className="character-row__name">{draft.name || 'Unnamed character'}</Link>
         <span className="character-row__campaign">
-          {[draft.species, draft.class, where].filter(Boolean).join(' · ')}
+          {/* Species and class get definitions; the campaign name doesn't. */}
+          <span data-terms>{[draft.species, draft.class].filter(Boolean).join(' · ')}</span>
+          {where && `${draft.species || draft.class ? ' · ' : ''}${where}`}
         </span>
       </div>
 
@@ -29,12 +31,16 @@ export default function DraftCard({ draft }: { draft: DraftSummary }) {
       </button>
 
       {confirming && (
-        <DeleteDraftDialog
-          id={draft.id}
-          name={draft.name}
+        <ConfirmDialog
+          title="Delete this draft?"
+          confirmLabel="Delete Draft"
+          busyLabel="Deleting…"
+          danger
+          onConfirm={() => deleteDraft(draft.id).then(revalidate)}
           onClose={() => setConfirming(false)}
-          onDeleted={revalidate}
-        />
+        >
+          <p>{draft.name || 'This unnamed character'} and everything chosen for it so far will be gone.</p>
+        </ConfirmDialog>
       )}
 
     </li>

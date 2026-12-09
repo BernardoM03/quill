@@ -23,15 +23,15 @@ export function CampaignMaps({ campaignId, canEdit }: { campaignId: string, canE
       <span className="setting-caption">Maps</span>
       {maps.length > 0 ? (
         <ul className="character-list">
-          {maps.map(m => (
-            <li key={m.id} className="character-row">
+          {maps.map(map => (
+            <li key={map.id} className="character-row">
               <div className="character-row__info">
-                <Link to={`/campaign/${campaignId}/maps/${m.id}`} className="character-row__name">{m.name}</Link>
+                <Link to={`/campaign/${campaignId}/maps/${map.id}`} className="character-row__name">{map.name}</Link>
                 <span className="character-row__campaign">Hex map</span>
               </div>
-              {m.status === 'draft' && <span className="character-row__badge character-row__badge--warning">Not finalized</span>}
-              {canEdit && m.status === 'ready' && (
-                <span className="character-row__badge">{m.visibility === 'public' ? 'Public' : 'Private'}</span>
+              {map.status === 'draft' && <span className="character-row__badge character-row__badge--warning">Not finalized</span>}
+              {canEdit && map.status === 'ready' && (
+                <span className="character-row__badge">{map.visibility === 'public' ? 'Public' : 'Private'}</span>
               )}
             </li>
           ))}

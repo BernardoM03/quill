@@ -50,71 +50,71 @@ export function PortraitCropper({ image, onConfirm, onClose }: {
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const onWheel = (e: WheelEvent) => {
-      e.preventDefault();
+    const onWheel = (event: WheelEvent) => {
+      event.preventDefault();
       const box = canvas.getBoundingClientRect();
-      const factor = Math.exp(-e.deltaY * 0.0015);
-      setCrop(c => zoomBy(image, c, factor, (e.clientX - box.left) / box.width, (e.clientY - box.top) / box.height));
+      const factor = Math.exp(-event.deltaY * 0.0015);
+      setCrop(current => zoomBy(image, current, factor, (event.clientX - box.left) / box.width, (event.clientY - box.top) / box.height));
     };
     canvas.addEventListener('wheel', onWheel, { passive: false });
     return () => canvas.removeEventListener('wheel', onWheel);
   }, [image]);
 
-  function handlePointerDown(e: React.PointerEvent<HTMLCanvasElement>) {
-    e.currentTarget.setPointerCapture(e.pointerId);
-    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  function handlePointerDown(event: React.PointerEvent<HTMLCanvasElement>) {
+    event.currentTarget.setPointerCapture(event.pointerId);
+    pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
   }
 
-  function handlePointerMove(e: React.PointerEvent<HTMLCanvasElement>) {
-    const previous = pointers.current.get(e.pointerId);
+  function handlePointerMove(event: React.PointerEvent<HTMLCanvasElement>) {
+    const previous = pointers.current.get(event.pointerId);
     if (!previous) return;
-    const others = [...pointers.current.entries()].filter(([id]) => id !== e.pointerId).map(([, p]) => p);
-    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    const box = e.currentTarget.getBoundingClientRect();
+    const others = [...pointers.current.entries()].filter(([id]) => id !== event.pointerId).map(([, p]) => p);
+    pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    const box = event.currentTarget.getBoundingClientRect();
 
     if (others.length === 1) {
       // Pinch: zoom by how much the distance between the two fingers changed.
       const other = others[0];
       const before = Math.hypot(previous.x - other.x, previous.y - other.y);
-      const after = Math.hypot(e.clientX - other.x, e.clientY - other.y);
+      const after = Math.hypot(event.clientX - other.x, event.clientY - other.y);
       if (before > 0) {
-        const midX = ((e.clientX + other.x) / 2 - box.left) / box.width;
-        const midY = ((e.clientY + other.y) / 2 - box.top) / box.height;
-        setCrop(c => zoomBy(image, c, after / before, midX, midY));
+        const midX = ((event.clientX + other.x) / 2 - box.left) / box.width;
+        const midY = ((event.clientY + other.y) / 2 - box.top) / box.height;
+        setCrop(current => zoomBy(image, current, after / before, midX, midY));
       }
       return;
     }
     // Drag: the image follows the pointer, so the crop moves the other way.
-    const dx = e.clientX - previous.x;
-    const dy = e.clientY - previous.y;
-    setCrop(c => clamp(image, { ...c, x: c.x - dx * (c.size / box.width), y: c.y - dy * (c.size / box.height) }));
+    const dx = event.clientX - previous.x;
+    const dy = event.clientY - previous.y;
+    setCrop(current => clamp(image, { ...current, x: current.x - dx * (current.size / box.width), y: current.y - dy * (current.size / box.height) }));
   }
 
-  function handlePointerUp(e: React.PointerEvent<HTMLCanvasElement>) {
-    pointers.current.delete(e.pointerId);
+  function handlePointerUp(event: React.PointerEvent<HTMLCanvasElement>) {
+    pointers.current.delete(event.pointerId);
   }
 
-  function handleKeyDown(e: React.KeyboardEvent<HTMLCanvasElement>) {
+  function handleKeyDown(event: React.KeyboardEvent<HTMLCanvasElement>) {
     const step = crop.size * KEY_STEP;
     const moves: Record<string, [number, number]> = {
       ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step],
     };
-    if (moves[e.key]) {
-      e.preventDefault();
-      const [dx, dy] = moves[e.key];
-      setCrop(c => clamp(image, { ...c, x: c.x + dx, y: c.y + dy }));
-    } else if (e.key === '+' || e.key === '=') {
-      e.preventDefault();
-      setCrop(c => zoomBy(image, c, 1.15));
-    } else if (e.key === '-') {
-      e.preventDefault();
-      setCrop(c => zoomBy(image, c, 1 / 1.15));
+    if (moves[event.key]) {
+      event.preventDefault();
+      const [dx, dy] = moves[event.key];
+      setCrop(current => clamp(image, { ...current, x: current.x + dx, y: current.y + dy }));
+    } else if (event.key === '+' || event.key === '=') {
+      event.preventDefault();
+      setCrop(current => zoomBy(image, current, 1.15));
+    } else if (event.key === '-') {
+      event.preventDefault();
+      setCrop(current => zoomBy(image, current, 1 / 1.15));
     }
   }
 
-  function handleZoomSlider(e: React.ChangeEvent<HTMLInputElement>) {
-    const target = Number(e.target.value);
-    setCrop(c => zoomBy(image, c, target / (full / c.size)));
+  function handleZoomSlider(event: React.ChangeEvent<HTMLInputElement>) {
+    const target = Number(event.target.value);
+    setCrop(current => zoomBy(image, current, target / (full / current.size)));
   }
 
   function handleConfirm() {

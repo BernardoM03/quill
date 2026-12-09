@@ -15,7 +15,7 @@ export function PickCarousel({ caption, items, selected, onSelect, extra, childr
   extra?: ReactNode;
   children: ReactNode;
 }) {
-  const index = items.findIndex(i => i.id === selected);
+  const index = items.findIndex(item => item.id === selected);
   const step = (by: number) => onSelect(index < 0
     ? items[by > 0 ? 0 : items.length - 1].id
     : items[(index + by + items.length) % items.length].id);
@@ -26,9 +26,9 @@ export function PickCarousel({ caption, items, selected, onSelect, extra, childr
       <div className="pick-step__picker">
         <label className="pick-step__select">
           <span className="setting-caption">{caption}</span>
-          <select className="rules-select" value={index < 0 ? '' : items[index].id} onChange={e => onSelect(e.target.value)}>
+          <select className="rules-select" value={index < 0 ? '' : items[index].id} onChange={event => onSelect(event.target.value)}>
             {index < 0 && <option value="" disabled>Choose…</option>}
-            {items.map(i => <option key={i.id} value={i.id}>{i.name}</option>)}
+            {items.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
           </select>
         </label>
         {several && index >= 0 && <span className="setting-hint">{index + 1} of {items.length}</span>}
@@ -74,10 +74,10 @@ export function ChoiceField({ choice, field, value, taken, onChoose, errors }: {
   errors: string[];
 }) {
   const picked = Array.isArray(value) ? value : value ? [value] : [];
-  const offered = choice.options.filter(o => picked.includes(o.key) || (choice.proficientOnly
-    ? taken[o.key] !== undefined
-    : taken[o.key] === undefined || taken[o.key] === field));
-  const chosen = choice.options.filter(o => picked.includes(o.key));
+  const offered = choice.options.filter(option => picked.includes(option.key) || (choice.proficientOnly
+    ? taken[option.key] !== undefined
+    : taken[option.key] === undefined || taken[option.key] === field));
+  const chosen = choice.options.filter(option => picked.includes(option.key));
   const slots = Array.from({ length: choice.count }, (_, i) => picked[i] ?? '');
 
   function setSlot(slot: number, key: string) {
@@ -97,18 +97,18 @@ export function ChoiceField({ choice, field, value, taken, onChoose, errors }: {
       <div className="pick-choice__selects">
         {slots.map((current, slot) => (
           <select key={slot} className="rules-select" value={current} aria-label={`${choice.prompt} ${slot + 1}`}
-            onChange={e => setSlot(slot, e.target.value)}>
+            onChange={event => setSlot(slot, event.target.value)}>
             <option value="">Choose…</option>
             {offered
-              .filter(o => o.key === current || !picked.includes(o.key))
-              .map(o => <option key={o.key} value={o.key}>{o.label}</option>)}
+              .filter(option => option.key === current || !picked.includes(option.key))
+              .map(option => <option key={option.key} value={option.key}>{option.label}</option>)}
           </select>
         ))}
       </div>
-      {chosen.map(o => (
-        <div key={o.key}>
-          {o.description && choice.options.some(x => x.description) && <OptionNote name={o.label} text={o.description} />}
-          {(o.grants ?? []).map(g => <OptionNote key={g.name} name={g.name} text={g.description} />)}
+      {chosen.map(option => (
+        <div key={option.key}>
+          {option.description && choice.options.some(other => other.description) && <OptionNote name={option.label} text={option.description} />}
+          {(option.grants ?? []).map(grant => <OptionNote key={grant.name} name={grant.name} text={grant.description} />)}
         </div>
       ))}
       {errors.map(message => <p key={message} className="campaign-name__error">{message}</p>)}

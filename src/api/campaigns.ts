@@ -2,7 +2,8 @@ import { v4 as uuidv4 } from "uuid";
 
 import { apiClient } from "./client";
 import type { Campaign } from "../datatypes/campaign";
-import type { CampaignDetails, CampaignQuestion } from "../datatypes/campaignDetails";
+import type { CampaignDetails } from "../datatypes/campaignDetails";
+import type { Question } from "../datatypes/generated/campaign-settings";
 import type { CampaignRules } from "../datatypes/campaignRules";
 
 export const CAMPAIGN_NAME_MAX_LENGTH = 64;
@@ -33,7 +34,7 @@ export const QUESTION_PROMPT_MAX_LENGTH = 200;
 export const MAX_QUESTIONS = 20;
 
 // Replaces the campaign's custom questions with these, in order.
-export function updateCampaignQuestions(id: string, questions: CampaignQuestion[]): Promise<void> {
+export function updateCampaignQuestions(id: string, questions: Question[]): Promise<void> {
     return apiClient.patch(`/campaigns/${id}`, { questions }).then(() => undefined);
 }
 
@@ -70,7 +71,7 @@ export function getMembers(campaignId: string): Promise<CampaignMember[]> {
     return apiClient.get(`/campaigns/${campaignId}/members`).then(response => response.data);
 }
 
-// Removes a player and deletes their characters in this campaign.
+// Removes a player from the campaign and moves their characters there to the sandbox.
 export function removeMember(campaignId: string, userId: string): Promise<void> {
     return apiClient.delete(`/campaigns/${campaignId}/members/${userId}`).then(() => undefined);
 }

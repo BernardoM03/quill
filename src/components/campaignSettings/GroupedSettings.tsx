@@ -31,9 +31,9 @@ export function GroupedSettings({ caption, noun, entries, groups, filters, valid
   const [filter, setFilter] = useState<string | null>(null);
   const [rule, setRule] = useState<{ at: string; text: string } | null>(null);
 
-  const selected = allowed ?? entries.map(e => e.id);
+  const selected = allowed ?? entries.map(entry => entry.id);
   const query = search.trim().toLowerCase();
-  const pool = filter ? entries.filter(e => e.filters?.includes(filter)) : entries;
+  const pool = filter ? entries.filter(entry => entry.filters?.includes(filter)) : entries;
 
   // Every save goes through here, so validate can't be skipped.
   const save = (next: string[], at: string) => {
@@ -55,15 +55,15 @@ export function GroupedSettings({ caption, noun, entries, groups, filters, valid
             placeholder={`Search ${noun}`}
             aria-label={`Search ${noun}`}
             value={search}
-            onChange={e => setSearch(e.target.value)}
+            onChange={event => setSearch(event.target.value)}
           />
         )}
         {filters && filters.length > 0 && (
           <div className="segmented spell-filter" role="radiogroup" aria-label={`Filter ${noun}`}>
             <button type="button" role="radio" aria-checked={filter === null} onClick={() => setFilter(null)}>All</button>
-            {filters.map(f => (
-              <button key={f.key} type="button" role="radio" aria-checked={filter === f.key} onClick={() => setFilter(f.key)}>
-                {f.label}
+            {filters.map(filterOption => (
+              <button key={filterOption.key} type="button" role="radio" aria-checked={filter === filterOption.key} onClick={() => setFilter(filterOption.key)}>
+                {filterOption.label}
               </button>
             ))}
           </div>
@@ -71,27 +71,27 @@ export function GroupedSettings({ caption, noun, entries, groups, filters, valid
       </div>
 
       {groups.map(group => {
-        const inGroup = pool.filter(e => e.group === group.key);
+        const inGroup = pool.filter(entry => entry.group === group.key);
         if (inGroup.length === 0) return null;
-        const allowedCount = inGroup.filter(e => selected.includes(e.id)).length;
+        const allowedCount = inGroup.filter(entry => selected.includes(entry.id)).length;
 
         if (mode === 'view') {
-          const left = inGroup.filter(e => !selected.includes(e.id));
+          const left = inGroup.filter(entry => !selected.includes(entry.id));
           return (
             <div key={group.key} className="spell-level-summary">
               <span className="spell-level-summary__name">{group.label}</span>
               <span className="muted">
                 {left.length === 0 ? `All ${inGroup.length} allowed`
                   : allowedCount === 0 ? 'None allowed'
-                  : `${allowedCount} of ${inGroup.length} allowed · Not allowed: ${left.map(e => e.name).join(', ')}`}
+                  : `${allowedCount} of ${inGroup.length} allowed · Not allowed: ${left.map(entry => entry.name).join(', ')}`}
               </span>
             </div>
           );
         }
 
-        const shown = query ? inGroup.filter(e => e.name.toLowerCase().includes(query)) : inGroup;
+        const shown = query ? inGroup.filter(entry => entry.name.toLowerCase().includes(query)) : inGroup;
         if (shown.length === 0) return null;
-        const ids = inGroup.map(e => e.id);
+        const ids = inGroup.map(entry => entry.id);
         const groupKey = `group-${group.key}`;
         return (
           <div key={group.key} className="spell-level">
@@ -116,7 +116,7 @@ export function GroupedSettings({ caption, noun, entries, groups, filters, valid
                     />
                     {entry.tags && entry.tags.length > 0 && (
                       <div className="spell-tags">
-                        {entry.tags.map(t => <span key={t.key} className="spell-tag" title={t.title}>{t.label}</span>)}
+                        {entry.tags.map(tag => <span key={tag.key} className="spell-tag" title={tag.title}>{tag.label}</span>)}
                       </div>
                     )}
                     {rule?.at === entry.id && <p className="setting-error toggle-cell__error">{rule.text}</p>}
@@ -128,7 +128,7 @@ export function GroupedSettings({ caption, noun, entries, groups, filters, valid
         );
       })}
 
-      {mode === 'edit' && query && !pool.some(e => e.name.toLowerCase().includes(query)) && (
+      {mode === 'edit' && query && !pool.some(entry => entry.name.toLowerCase().includes(query)) && (
         <p className="muted">No {noun} match “{search.trim()}”.</p>
       )}
     </div>

@@ -8,8 +8,8 @@ function errorMessage(err: unknown, fallback: string): string {
     return (err as { response?: { data?: { error?: string } } }).response?.data?.error ?? fallback
 }
 
-const wants = (s: SpellScroll) => s.purpose === 'learn' ? `copy ${s.spellName} into their spellbook` : `cast ${s.spellName}`
-const did = (s: SpellScroll) => s.purpose === 'learn' ? `copied ${s.spellName} into their spellbook` : `cast ${s.spellName}`
+const wants = (scroll: SpellScroll) => scroll.purpose === 'learn' ? `copy ${scroll.spellName} into their spellbook` : `cast ${scroll.spellName}`
+const did = (scroll: SpellScroll) => scroll.purpose === 'learn' ? `copied ${scroll.spellName} into their spellbook` : `cast ${scroll.spellName}`
 
 // The GM's spell scroll queue: requests waiting for approval (Scroll Approval on) and scrolls used
 // without it that the GM hasn't dismissed. Renders nothing for anyone else, or while both are empty.
@@ -21,7 +21,7 @@ export default function ScrollRequests({ campaignId }: { campaignId: string }) {
 
     useEffect(() => {
         getCampaignScrolls(campaignId)
-            .then(q => { setPending(q.pending); setUsed(q.used) })
+            .then(queue => { setPending(queue.pending); setUsed(queue.used) })
             .catch(() => { setPending(null); setUsed(null) })
     }, [campaignId])
 
@@ -29,7 +29,7 @@ export default function ScrollRequests({ campaignId }: { campaignId: string }) {
         setBusy(id)
         setError(null)
         reviewScroll(id, decision)
-            .then(() => setPending(list => list && list.filter(s => s.id !== id)))
+            .then(() => setPending(list => list && list.filter(scroll => scroll.id !== id)))
             .catch(err => setError(errorMessage(err, 'Could not save the decision.')))
             .finally(() => setBusy(null))
     }
@@ -38,7 +38,7 @@ export default function ScrollRequests({ campaignId }: { campaignId: string }) {
         setBusy(id)
         setError(null)
         dismissScrollNotice(campaignId, id)
-            .then(() => setUsed(list => list && list.filter(s => s.id !== id)))
+            .then(() => setUsed(list => list && list.filter(scroll => scroll.id !== id)))
             .catch(err => setError(errorMessage(err, 'Could not dismiss that notice.')))
             .finally(() => setBusy(null))
     }
@@ -52,19 +52,19 @@ export default function ScrollRequests({ campaignId }: { campaignId: string }) {
             {hasPending && <>
                 <span className="setting-caption">Spell Scroll Requests ({pending.length})</span>
                 <ul className="change-log">
-                    {pending.map(s => (
-                        <li key={s.id} className="change-log__entry">
+                    {pending.map(scroll => (
+                        <li key={scroll.id} className="change-log__entry">
                             <div className="change-log__head">
                                 <span>
-                                    <Link to={`/characters/${s.characterId}`}>{s.characterName}</Link>
-                                    {' '}wants to {wants(s)} from a {s.name}.
-                                    <span className="muted"> · {s.ownerName}{s.requestedAt ? ` · ${new Date(s.requestedAt).toLocaleString()}` : ''}</span>
+                                    <Link to={`/characters/${scroll.characterId}`}>{scroll.characterName}</Link>
+                                    {' '}wants to {wants(scroll)} from a {scroll.name}.
+                                    <span className="muted"> · {scroll.ownerName}{scroll.requestedAt ? ` · ${new Date(scroll.requestedAt).toLocaleString()}` : ''}</span>
                                 </span>
                                 <span className="pending-character__actions">
-                                    <button type="button" className="setting-button" disabled={busy === s.id}
-                                        onClick={() => review(s.id, 'approve')}>Approve</button>
-                                    <button type="button" className="setting-button setting-button--quiet" disabled={busy === s.id}
-                                        onClick={() => review(s.id, 'reject')}>Reject</button>
+                                    <button type="button" className="setting-button" disabled={busy === scroll.id}
+                                        onClick={() => review(scroll.id, 'approve')}>Approve</button>
+                                    <button type="button" className="setting-button setting-button--quiet" disabled={busy === scroll.id}
+                                        onClick={() => review(scroll.id, 'reject')}>Reject</button>
                                 </span>
                             </div>
                         </li>
@@ -75,16 +75,16 @@ export default function ScrollRequests({ campaignId }: { campaignId: string }) {
             {hasUsed && <>
                 <span className="setting-caption">Spell Scrolls Used</span>
                 <ul className="change-log">
-                    {used.map(s => (
-                        <li key={s.id} className="change-log__entry">
+                    {used.map(scroll => (
+                        <li key={scroll.id} className="change-log__entry">
                             <div className="change-log__head">
                                 <span>
-                                    <Link to={`/characters/${s.characterId}`}>{s.characterName}</Link>
-                                    {' '}{did(s)}, using up a {s.name}.
-                                    <span className="muted"> · {s.ownerName}{s.resolvedAt ? ` · ${new Date(s.resolvedAt).toLocaleString()}` : ''}</span>
+                                    <Link to={`/characters/${scroll.characterId}`}>{scroll.characterName}</Link>
+                                    {' '}{did(scroll)}, using up a {scroll.name}.
+                                    <span className="muted"> · {scroll.ownerName}{scroll.resolvedAt ? ` · ${new Date(scroll.resolvedAt).toLocaleString()}` : ''}</span>
                                 </span>
-                                <button type="button" className="setting-button setting-button--quiet" disabled={busy === s.id}
-                                    onClick={() => dismiss(s.id)}>Dismiss</button>
+                                <button type="button" className="setting-button setting-button--quiet" disabled={busy === scroll.id}
+                                    onClick={() => dismiss(scroll.id)}>Dismiss</button>
                             </div>
                         </li>
                     ))}

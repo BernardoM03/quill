@@ -48,7 +48,7 @@ const SPEED_TYPES = ['walk', 'fly', 'swim', 'climb', 'burrow'] as const;
 function SpeedBox({ stats }: { stats: SheetStats }) {
   const [index, setIndex] = useState(0);
   const type = SPEED_TYPES[index];
-  const speed = stats.speeds.find(s => s.type === type)
+  const speed = stats.speeds.find(entry => entry.type === type)
     ?? (type === 'walk' && stats.speed != null ? { type, value: stats.speed, condition: null } : null);
   const step = (by: number) => setIndex((index + by + SPEED_TYPES.length) % SPEED_TYPES.length);
   return (
@@ -105,11 +105,11 @@ export function SavingThrowsBox({ stats }: { stats: SheetStats }) {
   return (
     <SheetBox area="saves" title="Saving Throws">
       <ul className="sheet-saves">
-        {stats.savingThrows.map(s => (
-          <li key={s.ability} className={`sheet-save${s.proficient ? ' sheet-stat--proficient' : ''}`}>
-            <span className="sheet-stat__dot" role="img" aria-label={s.proficient ? 'Proficient' : 'Not proficient'} />
-            <abbr className="sheet-save__ability" title={ABILITY_LABELS[s.ability]} aria-label={ABILITY_LABELS[s.ability]}>{s.ability}</abbr>
-            <span className="sheet-save__value">{signed(s.modifier)}</span>
+        {stats.savingThrows.map(save => (
+          <li key={save.ability} className={`sheet-save${save.proficient ? ' sheet-stat--proficient' : ''}`}>
+            <span className="sheet-stat__dot" role="img" aria-label={save.proficient ? 'Proficient' : 'Not proficient'} />
+            <abbr className="sheet-save__ability" title={ABILITY_LABELS[save.ability]} aria-label={ABILITY_LABELS[save.ability]}>{save.ability}</abbr>
+            <span className="sheet-save__value">{signed(save.modifier)}</span>
           </li>
         ))}
       </ul>
@@ -120,7 +120,7 @@ export function SavingThrowsBox({ stats }: { stats: SheetStats }) {
 export function SkillsBox({ stats }: { stats: SheetStats }) {
   return (
     <SheetBox area="skills" title="Skills">
-      <StatList items={stats.skills.map(s => ({ ...s, key: s.id, label: <SheetTerm term={s.name}>{s.name}</SheetTerm> }))} />
+      <StatList items={stats.skills.map(skill => ({ ...skill, key: skill.id, label: <SheetTerm term={skill.name}>{skill.name}</SheetTerm> }))} />
     </SheetBox>
   );
 }

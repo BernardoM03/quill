@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
 import { useCollection } from '../../packs/usePacks';
+import { suspended } from '../../packs/suspended';
 import type { CollectionName } from '../../packs/types';
 import { SectionHeader, type SectionMode } from './SectionHeader';
 import { refusalText, type SaveAllowed } from './saveAllowed';
@@ -11,7 +12,7 @@ import { toggleId } from './toggleId';
 // requireOne marks collections characters need, where the server refuses turning off the last entry.
 // compact uses smaller text and more columns for less common settings.
 // allowed holds the saved ids, or null for all.
-export function CollectionSettings({ collection, caption, noun, requireOne = false, compact = false, allowed, onChange }: {
+function CollectionSettingsBody({ collection, caption, noun, requireOne = false, compact = false, allowed, onChange }: {
   collection: CollectionName;
   caption: string;
   noun: string; // plural, lowercase: "species", "skills"
@@ -20,23 +21,21 @@ export function CollectionSettings({ collection, caption, noun, requireOne = fal
   allowed: string[] | null;
   onChange: SaveAllowed;
 }) {
-  const { data: entries, error, loading } = useCollection(collection);
+  const entries = useCollection(collection);
   const [mode, setMode] = useState<SectionMode>('view');
 
   let body;
-  if (loading) body = <p>Loading…</p>;
-  else if (error) body = <p>Couldn't load {noun}: {error.message}</p>;
-  else {
-    const options = [...entries!.values()].map(e => ({ id: e.id, label: e.name }));
-    const selected = allowed ?? options.map(o => o.id);
-    const allowedOptions = options.filter(o => selected.includes(o.id));
+  {
+    const options = [...entries.values()].map(entry => ({ id: entry.id, label: entry.name }));
+    const selected = allowed ?? options.map(option => option.id);
+    const allowedOptions = options.filter(option => selected.includes(option.id));
     if (mode === 'edit') body = <ToggleGrid options={options} selectedIds={selected} onChange={onChange} />;
     else body = allowedOptions.length === 0 ? (requireOne
       ? <p className="setting-error">No {noun} allowed. Characters can't be created until one is.</p>
       : <p className="muted">No {noun} allowed.</p>) : (
       <div className="toggle-grid-wrap">
         <div className="toggle-grid">
-          {allowedOptions.map(o => <div key={o.id} className="view-cell">{o.label}</div>)}
+          {allowedOptions.map(option => <div key={option.id} className="view-cell">{option.label}</div>)}
         </div>
       </div>
     );
@@ -49,6 +48,8 @@ export function CollectionSettings({ collection, caption, noun, requireOne = fal
     </div>
   );
 }
+
+export const CollectionSettings = suspended(CollectionSettingsBody, <p>Loading…</p>);
 
 function ToggleGrid({ options, selectedIds, onChange }: {
   options: { id: string; label: string }[];

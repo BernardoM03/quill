@@ -8,19 +8,14 @@ export interface InviteCheck {
     status: InviteStatus,
 }
 
-// The token isn't included because the server keeps only its hash.
 export interface Invite {
     id: string,
+    token: string,
     status: InviteStatus,
     maxUses: number | null,
     useCount: number,
     expiresAt: string | null,
     createdAt: string,
-}
-
-// Returned only on creation, the one time the raw token is available.
-export interface CreatedInvite extends Invite {
-    token: string,
 }
 
 export function joinLink(token: string): string {
@@ -32,7 +27,7 @@ export function getInvites(campaignId: string): Promise<Invite[]> {
 }
 
 // A null expiresInDays never expires, and a null maxUses is unlimited.
-export function createInvite(campaignId: string, expiresInDays: number | null, maxUses: number | null): Promise<CreatedInvite> {
+export function createInvite(campaignId: string, expiresInDays: number | null, maxUses: number | null): Promise<Invite> {
     return apiClient.post(`/campaigns/${campaignId}/invites`, { expiresInDays, maxUses }).then(response => response.data);
 }
 

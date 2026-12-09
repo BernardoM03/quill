@@ -260,8 +260,8 @@ def update_map(campaign_id, map_id):
                 return error('Map not found', 404)
             try:
                 changes = _map_changes(conn, content, map_row)
-            except MapRequestError as e:
-                return error(str(e), e.status)
+            except MapRequestError as map_error:
+                return error(str(map_error), map_error.status)
             conn.execute(
                 'UPDATE campaign_maps SET name = ?, visibility = ?, show_outline = ?, unit = ?, hex_size = ?, map_width = ?, '
                 f'land = ?, status = ?, updated_at = {NOW} WHERE id = ?',

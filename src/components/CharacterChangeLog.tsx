@@ -49,8 +49,8 @@ export default function CharacterChangeLog({ campaignId }: { campaignId: string 
         setError(null)
         dismissCharacterChange(campaignId, id)
             .then(() => setEntries(list => list && (showAll
-                ? list.map(e => e.id === id ? { ...e, dismissed: true } : e)
-                : list.filter(e => e.id !== id))))
+                ? list.map(entry => entry.id === id ? { ...entry, dismissed: true } : entry)
+                : list.filter(entry => entry.id !== id))))
             .catch(() => setError('Could not dismiss that change.'))
     }
 

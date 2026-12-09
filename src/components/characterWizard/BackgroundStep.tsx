@@ -43,7 +43,7 @@ export function BackgroundStep({ rules, locked, onRuleChange, options, selected,
   if (options.length === 0) {
     return <>{switches}<p className="muted">This campaign doesn’t allow any backgrounds yet. Ask your GM.</p></>;
   }
-  const background = selected ? options.find(b => b.id === selected) : options[0];
+  const background = selected ? options.find(option => option.id === selected) : options[0];
   if (!background) {
     return (
       <>
@@ -54,12 +54,12 @@ export function BackgroundStep({ rules, locked, onRuleChange, options, selected,
       </>
     );
   }
-  const byId = (id: string) => background.choices.find(c => c.id === id);
+  const byId = (id: string) => background.choices.find(choice => choice.id === id);
   const featChoice = byId(FEAT_CHOICE);
   const equipmentChoice = byId(EQUIPMENT_CHOICE);
   const general = background.choices.filter(c => c !== featChoice && c !== equipmentChoice);
-  const feat = background.feat ?? background.originFeats.find(f => f.id === choices[FEAT_CHOICE]);
-  const given = background.equipment.find(p => p.label === background.givenEquipment);
+  const feat = background.feat ?? background.originFeats.find(originFeat => originFeat.id === choices[FEAT_CHOICE]);
+  const given = background.equipment.find(pack => pack.label === background.givenEquipment);
 
   const field = (choice: CharacterChoice) => choice.kind === 'abilityIncrease' ? (
     <AbilityIncreaseField key={choice.id} choice={choice} field={`backgroundChoice:${choice.id}`} value={choices[choice.id]}
@@ -68,12 +68,12 @@ export function BackgroundStep({ rules, locked, onRuleChange, options, selected,
     <ChoiceField key={choice.id} choice={choice} field={`backgroundChoice:${choice.id}`} value={choices[choice.id]}
       taken={taken} onChoose={onChoose} errors={errorsFor(`backgroundChoice:${choice.id}`)} />
   );
-  const featEffects = (f: FeatDetail) => (
-    <dl className="pick-card__entries">
-      {f.effects.map(e => (
-        <div key={e.name} className="pick-entry">
-          <dt>{e.name}</dt>
-          <dd><RulesText>{e.description}</RulesText></dd>
+  const featEffects = (featDetail: FeatDetail) => (
+    <dl className="pick-card__entries" data-terms>
+      {featDetail.effects.map(effect => (
+        <div key={effect.name} className="pick-entry">
+          <dt>{effect.name}</dt>
+          <dd><RulesText>{effect.description}</RulesText></dd>
         </div>
       ))}
     </dl>
@@ -88,7 +88,7 @@ export function BackgroundStep({ rules, locked, onRuleChange, options, selected,
         </header>
         {background.description && <RulesText className="pick-card__intro">{background.description}</RulesText>}
 
-        <dl className="pick-card__facts">
+        <dl className="pick-card__facts" data-terms>
           <dt>Ability scores</dt><dd>{background.abilityScores.join(', ')}</dd>
           {background.skills.length > 0 && <><dt>Skills</dt><dd>{background.skills.join(', ')}</dd></>}
           {background.tools.length > 0 && <><dt>Tools</dt><dd>{background.tools.join(', ')}</dd></>}

@@ -4,6 +4,7 @@ import {
   cancelScrollRequest, giveScroll, applyScroll, type ScrollPurpose, type SheetSpellsUpdate, type SpellScroll,
 } from '../../api/spells';
 import { useCollection } from '../../packs/usePacks';
+import { suspended } from '../../packs/suspended';
 import { RulesText } from '../RulesText';
 import { scrollLevel, titleCase } from './scrollText';
 import { SidePanel } from './SidePanel';
@@ -176,7 +177,7 @@ const SHOWN_RESULTS = 40;
 
 // The GM's panel for giving the character a Spell Scroll of any installed spell.
 // Spells on the character's class list are marked, since only those can be cast from a scroll.
-export function GiveScrollPanel({ characterId, characterName, classId, className, onGiven, onClose }: {
+function GiveScrollPanelBody({ characterId, characterName, classId, className, onGiven, onClose }: {
   characterId: string,
   characterName: string,
   classId: string | null,
@@ -184,7 +185,7 @@ export function GiveScrollPanel({ characterId, characterName, classId, className
   onGiven: () => void,
   onClose: () => void,
 }) {
-  const { data: spells, error: loadError } = useCollection('spells');
+  const spells = useCollection('spells');
   const [query, setQuery] = useState('');
   const [level, setLevel] = useState<string>('all');
   const [onList, setOnList] = useState(!!classId);
@@ -194,11 +195,11 @@ export function GiveScrollPanel({ characterId, characterName, classId, className
 
   const matches = useMemo(() => {
     const needle = query.trim().toLowerCase();
-    return [...(spells?.values() ?? [])]
-      .filter(s => !needle || s.name.toLowerCase().includes(needle))
-      .filter(s => level === 'all' || String(s.level) === level)
-      .filter(s => !onList || !classId || s.sourceIds.includes(classId))
-      .sort((a, b) => a.level - b.level || a.name.localeCompare(b.name));
+    return [...spells.values()]
+      .filter(spell => !needle || spell.name.toLowerCase().includes(needle))
+      .filter(spell => level === 'all' || String(spell.level) === level)
+      .filter(spell => !onList || !classId || spell.sourceIds.includes(classId))
+      .sort((first, second) => first.level - second.level || first.name.localeCompare(second.name));
   }, [spells, query, level, onList, classId]);
 
   function give(spellId: string, name: string) {
@@ -217,34 +218,32 @@ export function GiveScrollPanel({ characterId, characterName, classId, className
         <p>Choose a spell to give {characterName} as a Spell Scroll. It appears in their inventory at once.</p>
         <div className="scroll-give__filters">
           <input type="search" className="rules-select scroll-give__search" placeholder="Search spells" aria-label="Search spells"
-            value={query} onChange={e => setQuery(e.target.value)} autoFocus />
-          <select className="rules-select" aria-label="Spell level" value={level} onChange={e => setLevel(e.target.value)}>
+            value={query} onChange={event => setQuery(event.target.value)} autoFocus />
+          <select className="rules-select" aria-label="Spell level" value={level} onChange={event => setLevel(event.target.value)}>
             <option value="all">Any level</option>
             {LEVEL_LABELS.map((label, i) => <option key={label} value={String(i)}>{i === 0 ? 'Cantrip' : `Level ${i}`}</option>)}
           </select>
         </div>
         {classId && (
           <label className="rest-dialog__check">
-            <input type="checkbox" checked={onList} onChange={e => setOnList(e.target.checked)} />
+            <input type="checkbox" checked={onList} onChange={event => setOnList(event.target.checked)} />
             <span>Only {className ?? 'their class'} spells <span className="rest-dialog__aside">Other spells can’t be cast from a scroll, but you can still give them.</span></span>
           </label>
         )}
-        {loadError && <p className="delete-dialog__error">Could not load spells.</p>}
-        {!spells && !loadError && <p className="muted">Loading…</p>}
-        {spells && matches.length === 0 && <p className="muted">No spells match.</p>}
+        {matches.length === 0 && <p className="muted">No spells match.</p>}
         <ul className="scroll-give__list">
-          {matches.slice(0, SHOWN_RESULTS).map(s => (
-            <li key={s.id} className="scroll-give__item">
+          {matches.slice(0, SHOWN_RESULTS).map(spell => (
+            <li key={spell.id} className="scroll-give__item">
               <span className="scroll-give__name">
-                {s.name}
+                {spell.name}
                 <span className="scroll-give__meta">
-                  {s.level === 0 ? 'Cantrip' : `Level ${s.level}`}
-                  {classId && !s.sourceIds.includes(classId) && ` · not a ${className ?? 'class'} spell`}
+                  {spell.level === 0 ? 'Cantrip' : `Level ${spell.level}`}
+                  {classId && !spell.sourceIds.includes(classId) && ` · not a ${className ?? 'class'} spell`}
                 </span>
               </span>
               <button type="button" className="setting-button setting-button--quiet" disabled={busy !== null}
-                onClick={() => give(s.id, s.name)}>
-                {busy === s.id ? 'Giving…' : 'Give'}
+                onClick={() => give(spell.id, spell.name)}>
+                {busy === spell.id ? 'Giving…' : 'Give'}
               </button>
             </li>
           ))}
@@ -263,3 +262,5 @@ export function GiveScrollPanel({ characterId, characterName, classId, className
     </SidePanel>
   );
 }
+
+export const GiveScrollPanel = suspended(GiveScrollPanelBody);

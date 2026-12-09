@@ -1,43 +1,31 @@
-import { useState } from "react";
-import { useParams } from "react-router";
+import { useEffect, useState } from "react";
+import { useFetcher } from "react-router";
 import Markdown from "react-markdown";
 
-import { CAMPAIGN_DESCRIPTION_MAX_LENGTH, updateCampaignDescription } from "../../api/campaigns";
+import { CAMPAIGN_DESCRIPTION_MAX_LENGTH } from "../../api/campaigns";
+import type { campaignSettingsDescriptionAction } from "../../loaders/campaignRoute";
 import "./CampaignSettings.css";
 import { useReadOnly } from "./ReadOnly";
+import { Glyph } from "../Glyph";
 
-// Like a GitHub PR description: rendered Markdown with a pencil, which opens Write/Preview tabs.
-// onSaved runs once the save succeeds, with the description as stored (null when empty).
-// locked blocks saving while other campaign settings are broken.
-export function CampaignDescriptionSettings({ description, onSaved, locked = false }: {
-    description: string | null;
-    onSaved: (description: string | null) => void;
-    locked?: boolean;
-}) {
-    const { campaignID } = useParams();
+export function CampaignDescriptionSettings({ description }: { description: string | null }) {
+    const fetcher = useFetcher<typeof campaignSettingsDescriptionAction>()
+    const saving = fetcher.state !== 'idle'
+    const error = fetcher.data && 'error' in fetcher.data ? fetcher.data.error : null
     const readOnly = useReadOnly()
     const [editing, setEditing] = useState(false)
     const [tab, setTab] = useState<'write' | 'preview'>('write')
     const [draft, setDraft] = useState('')
-    const [error, setError] = useState<string | null>(null)
-    const [saving, setSaving] = useState(false)
+
+    // Close the editor once a save succeeds; the loader revalidates and passes the new description.
+    useEffect(() => {
+        if (fetcher.state === 'idle' && fetcher.data && 'ok' in fetcher.data) setEditing(false)
+    }, [fetcher.state, fetcher.data])
 
     function startEditing() {
         setDraft(description ?? '')
         setTab('write')
-        setError(null)
         setEditing(true)
-    }
-
-    function handleSave() {
-        setSaving(true)
-        updateCampaignDescription(campaignID as string, draft)
-            .then(() => {
-                onSaved(draft.trim() || null)
-                setEditing(false)
-            })
-            .catch((err) => setError(err.response?.data?.error ?? 'Could not save description.'))
-            .finally(() => setSaving(false))
     }
 
     if (!editing) {
@@ -47,9 +35,7 @@ export function CampaignDescriptionSettings({ description, onSaved, locked = fal
                     <span className="setting-caption">Description</span>
                     {!readOnly && (
                         <button type="button" className="icon-button" aria-label="Edit description" onClick={startEditing}>
-                            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
-                                <path d="M11 2.5l2.5 2.5L5.5 13H3v-2.5z" fill="none" stroke="currentColor" strokeWidth="1.2" />
-                            </svg>
+                            <Glyph name="pen" size={14} />
                         </button>
                     )}
                 </div>
@@ -63,7 +49,8 @@ export function CampaignDescriptionSettings({ description, onSaved, locked = fal
     return (
         <div className="setting-section campaign-description">
             <span className="setting-caption">Description</span>
-            <div className="campaign-description__editor">
+            <fetcher.Form method="post" action="description" className="campaign-description__editor">
+                <input type="hidden" name="description" value={draft} />
                 <div className="tabs" role="tablist">
                     <button type="button" role="tab" aria-selected={tab === 'write'} onClick={() => setTab('write')}>Write</button>
                     <button type="button" role="tab" aria-selected={tab === 'preview'} onClick={() => setTab('preview')}>Preview</button>
@@ -77,7 +64,7 @@ export function CampaignDescriptionSettings({ description, onSaved, locked = fal
                         maxLength={CAMPAIGN_DESCRIPTION_MAX_LENGTH}
                         placeholder="Markdown is supported."
                         autoFocus
-                        onChange={e => setDraft(e.target.value)}
+                        onChange={event => setDraft(event.target.value)}
                     />
                 ) : (
                     <div className="campaign-description__body markdown">
@@ -90,9 +77,9 @@ export function CampaignDescriptionSettings({ description, onSaved, locked = fal
                     <button type="button" className="setting-button setting-button--quiet" onClick={() => setEditing(false)}>
                         Cancel
                     </button>
-                    <button type="button" className="setting-button" disabled={saving || locked} onClick={handleSave}>Save</button>
+                    <button type="submit" className="setting-button" disabled={saving || readOnly}>Save</button>
                 </div>
-            </div>
+            </fetcher.Form>
         </div>
     )
 }

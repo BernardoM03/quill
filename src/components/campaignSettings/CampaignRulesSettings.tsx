@@ -25,8 +25,8 @@ type Props = {
 
 // The campaign's main character creation rules. limits: the ranges the server accepts.
 export function RulesSettings({ rules, limits, onChange }: Props & { limits: RuleLimits }) {
-  const toggle = (t: ToggleSpec, className?: string) => (
-    <Toggle key={t.rule} className={className} label={t.label} hint={t.hint} checked={rules[t.rule]} onChange={() => onChange({ [t.rule]: !rules[t.rule] })} />
+  const toggle = (spec: ToggleSpec, className?: string) => (
+    <Toggle key={spec.rule} className={className} label={spec.label} hint={spec.hint} checked={rules[spec.rule]} onChange={() => onChange({ [spec.rule]: !rules[spec.rule] })} />
   );
 
   return (
@@ -201,9 +201,9 @@ function ChoiceRow<T extends string>({ label, hint, value, options, onChange }: 
         <span className="setting-hint">{hint}</span>
       </span>
       <div className="segmented" role="radiogroup" aria-label={label}>
-        {options.map(o => (
-          <button key={o.value} type="button" role="radio" aria-checked={value === o.value} disabled={readOnly} onClick={() => onChange(o.value)}>
-            {o.label}
+        {options.map(option => (
+          <button key={option.value} type="button" role="radio" aria-checked={value === option.value} disabled={readOnly} onClick={() => onChange(option.value)}>
+            {option.label}
           </button>
         ))}
       </div>
@@ -227,7 +227,7 @@ function NumberRow({ label, hint, value, min, max, onChange }: {
         <span>{label}</span>
         <span className="setting-hint">{hint}</span>
       </span>
-      <select className="rules-select" aria-label={label} value={value} disabled={readOnly} onChange={e => onChange(Number(e.target.value))}>
+      <select className="rules-select" aria-label={label} value={value} disabled={readOnly} onChange={event => onChange(Number(event.target.value))}>
         {Array.from({ length: max - min + 1 }, (_, i) => min + i).map(n => <option key={n} value={n}>{n}</option>)}
       </select>
     </div>
@@ -259,7 +259,7 @@ function SharedScoresRow({ scores, range, onChange }: {
             aria-label={`Score ${i + 1}`}
             value={score}
             disabled={readOnly}
-            onChange={e => setScore(i, Number(e.target.value))}
+            onChange={event => setScore(i, Number(event.target.value))}
           >
             {Array.from({ length: range.max - range.min + 1 }, (_, n) => range.min + n)
               .map(n => <option key={n} value={n}>{n}</option>)}

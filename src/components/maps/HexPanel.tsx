@@ -7,6 +7,7 @@ import {
 } from '../../api/maps';
 import type { Entry } from '../../packs/types';
 import { useCollection } from '../../packs/usePacks';
+import { suspended } from '../../packs/suspended';
 import { SidePanel } from '../sheet/SidePanel';
 import '../DeleteCampaignDialog.css';
 import { hexLabel } from './hexMath';
@@ -25,7 +26,7 @@ const KINDS: { value: EncounterKind, label: string }[] = [
   { value: 'hazard', label: 'Hazard' },
   { value: 'exploration', label: 'Exploration' },
 ];
-const kindLabel = (kind: EncounterKind) => KINDS.find(k => k.value === kind)?.label ?? kind;
+const kindLabel = (kind: EncounterKind) => KINDS.find(option => option.value === kind)?.label ?? kind;
 
 type CreatureIndex = Map<string, Entry<'creatures'>> | null;
 
@@ -36,8 +37,8 @@ function challenge(rating: number): string {
 
 // "2 × Air Elemental, 1 × Goblin Boss", then the XP they're worth together when known.
 function creatureSummary(list: EncounterCreature[], creatures: CreatureIndex): string {
-  const names = list.map(c => `${c.count} × ${creatures?.get(c.creature)?.name ?? c.creature}`).join(', ');
-  const xp = list.reduce((sum, c) => sum + c.count * (creatures?.get(c.creature)?.xp ?? 0), 0);
+  const names = list.map(entry => `${entry.count} × ${creatures?.get(entry.creature)?.name ?? entry.creature}`).join(', ');
+  const xp = list.reduce((sum, entry) => sum + entry.count * (creatures?.get(entry.creature)?.xp ?? 0), 0);
   return xp > 0 ? `${names} (${xp.toLocaleString()} XP)` : names;
 }
 
@@ -68,28 +69,28 @@ function EncounterForm({ random, initial, creatures, onSubmit, onCancel }: {
   const [count, setCount] = useState(1);
 
   const options = useMemo(
-    () => [...(creatures?.values() ?? [])].sort((a, b) => a.name.localeCompare(b.name)),
+    () => [...(creatures?.values() ?? [])].sort((left, right) => left.name.localeCompare(right.name)),
     [creatures],
   );
   const title = draft.title.trim();
   // Adding more of a creature already listed raises its count instead of taking a new line.
-  const full = draft.creatures.length >= MAX_ENCOUNTER_CREATURES && !draft.creatures.some(c => c.creature === pick);
+  const full = draft.creatures.length >= MAX_ENCOUNTER_CREATURES && !draft.creatures.some(entry => entry.creature === pick);
 
   function addCreature() {
     if (!pick || full) return;
     const many = Math.min(99, Math.max(1, Math.round(count) || 1));
-    setDraft(d => ({
-      ...d,
-      creatures: d.creatures.some(c => c.creature === pick)
-        ? d.creatures.map(c => (c.creature === pick ? { ...c, count: Math.min(99, c.count + many) } : c))
-        : [...d.creatures, { creature: pick, count: many }],
+    setDraft(current => ({
+      ...current,
+      creatures: current.creatures.some(entry => entry.creature === pick)
+        ? current.creatures.map(entry => (entry.creature === pick ? { ...entry, count: Math.min(99, entry.count + many) } : entry))
+        : [...current.creatures, { creature: pick, count: many }],
     }));
     setPick('');
     setCount(1);
   }
 
-  function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
+  function handleSubmit(event: React.FormEvent) {
+    event.preventDefault();
     if (!title) return;
     onSubmit({ ...draft, title, notes: draft.notes.trim(), weight: Math.min(100, Math.max(1, Math.round(draft.weight) || 1)) });
   }
@@ -100,15 +101,15 @@ function EncounterForm({ random, initial, creatures, onSubmit, onCancel }: {
         <label className="map-field">
           Kind
           <select className="map-input" value={draft.kind}
-            onChange={e => setDraft(d => ({ ...d, kind: e.target.value as EncounterKind }))}>
-            {KINDS.map(k => <option key={k.value} value={k.value}>{k.label}</option>)}
+            onChange={event => setDraft(current => ({ ...current, kind: event.target.value as EncounterKind }))}>
+            {KINDS.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
           </select>
         </label>
         {random && (
           <label className="map-field encounter-form__narrow" title="An entry of weight 2 comes up twice as often as one of weight 1.">
             Weight
             <input className="map-input" type="number" min={1} max={100} step={1} value={draft.weight}
-              onChange={e => setDraft(d => ({ ...d, weight: Number(e.target.value) }))} />
+              onChange={event => setDraft(current => ({ ...current, weight: Number(event.target.value) }))} />
           </label>
         )}
       </div>
@@ -116,20 +117,20 @@ function EncounterForm({ random, initial, creatures, onSubmit, onCancel }: {
         Title
         <input className="map-input" value={draft.title} maxLength={ENCOUNTER_TITLE_MAX_LENGTH} required autoFocus
           placeholder={random ? 'Wandering merchants' : 'Bandit ambush at the ford'}
-          onChange={e => setDraft(d => ({ ...d, title: e.target.value }))} />
+          onChange={event => setDraft(current => ({ ...current, title: event.target.value }))} />
       </label>
       <label className="map-field">
         Notes
         <textarea className="map-input" value={draft.notes} maxLength={ENCOUNTER_NOTES_MAX_LENGTH}
-          onChange={e => setDraft(d => ({ ...d, notes: e.target.value }))} />
+          onChange={event => setDraft(current => ({ ...current, notes: event.target.value }))} />
       </label>
       {draft.creatures.length > 0 && (
         <ul className="encounter-form__creatures">
-          {draft.creatures.map(c => (
-            <li key={c.creature}>
-              <span>{c.count} × {creatures?.get(c.creature)?.name ?? c.creature}</span>
+          {draft.creatures.map(entry => (
+            <li key={entry.creature}>
+              <span>{entry.count} × {creatures?.get(entry.creature)?.name ?? entry.creature}</span>
               <button type="button" className="setting-button setting-button--quiet" aria-label="Remove creature"
-                onClick={() => setDraft(d => ({ ...d, creatures: d.creatures.filter(x => x.creature !== c.creature) }))}>
+                onClick={() => setDraft(current => ({ ...current, creatures: current.creatures.filter(other => other.creature !== entry.creature) }))}>
                 ×
               </button>
             </li>
@@ -139,15 +140,15 @@ function EncounterForm({ random, initial, creatures, onSubmit, onCancel }: {
       <div className="encounter-form__row">
         <label className="map-field">
           Creature
-          <select className="map-input" value={pick} onChange={e => setPick(e.target.value)}>
+          <select className="map-input" value={pick} onChange={event => setPick(event.target.value)}>
             <option value="">{creatures ? 'Choose…' : 'Loading…'}</option>
-            {options.map(c => <option key={c.id} value={c.id}>{c.name} (CR {challenge(c.challengeRating)})</option>)}
+            {options.map(creature => <option key={creature.id} value={creature.id}>{creature.name} (CR {challenge(creature.challengeRating)})</option>)}
           </select>
         </label>
         <label className="map-field encounter-form__narrow">
           Count
           <input className="map-input" type="number" min={1} max={99} step={1} value={count}
-            onChange={e => setCount(Number(e.target.value))} />
+            onChange={event => setCount(Number(event.target.value))} />
         </label>
       </div>
       <div className="encounter-form__actions">
@@ -164,7 +165,7 @@ function EncounterForm({ random, initial, creatures, onSubmit, onCancel }: {
 
 // Picks an entry, each as likely as its weight.
 function roll<T extends { weight?: number }>(entries: T[]): T {
-  let at = Math.random() * entries.reduce((sum, e) => sum + (e.weight ?? 1), 0);
+  let at = Math.random() * entries.reduce((sum, entry) => sum + (entry.weight ?? 1), 0);
   for (const entry of entries) {
     at -= entry.weight ?? 1;
     if (at < 0) return entry;
@@ -186,8 +187,8 @@ function EncounterSection({ title, random, entries, max, creatures, onChange }: 
   const [editing, setEditing] = useState<number | 'new' | null>(null);
   const [rolled, setRolled] = useState<StoredEncounter | null>(null);
 
-  const drafts: EncounterDraft[] = entries.map(e => ({ ...e, resolved: e.resolved ?? false, weight: e.weight ?? 1 }));
-  const totalWeight = drafts.reduce((sum, e) => sum + e.weight, 0);
+  const drafts: EncounterDraft[] = entries.map(entry => ({ ...entry, resolved: entry.resolved ?? false, weight: entry.weight ?? 1 }));
+  const totalWeight = drafts.reduce((sum, entry) => sum + entry.weight, 0);
 
   function submit(encounter: EncounterDraft) {
     onChange(editing === 'new' ? [...drafts, encounter] : drafts.map((e, i) => (i === editing ? encounter : e)));
@@ -209,24 +210,24 @@ function EncounterSection({ title, random, entries, max, creatures, onChange }: 
       </div>
       {entries.length === 0 && editing === null && <p className="map-hint">None yet.</p>}
       <ul className="encounter-list">
-        {drafts.map((e, i) => (editing === i ? (
+        {drafts.map((entry, i) => (editing === i ? (
           <li key={i}>
-            <EncounterForm random={random} initial={e} creatures={creatures} onSubmit={submit} onCancel={() => setEditing(null)} />
+            <EncounterForm random={random} initial={entry} creatures={creatures} onSubmit={submit} onCancel={() => setEditing(null)} />
           </li>
         ) : (
-          <li key={i} className={`encounter${!random && e.resolved ? ' encounter--resolved' : ''}`}>
+          <li key={i} className={`encounter${!random && entry.resolved ? ' encounter--resolved' : ''}`}>
             <div className="encounter__head">
-              <span className="encounter__title">{e.title}</span>
-              {random && <span className="encounter__weight" title="Chance of rolling this entry">{e.weight} in {totalWeight}</span>}
-              <span className="encounter__kind">{kindLabel(e.kind)}</span>
+              <span className="encounter__title">{entry.title}</span>
+              {random && <span className="encounter__weight" title="Chance of rolling this entry">{entry.weight} in {totalWeight}</span>}
+              <span className="encounter__kind">{kindLabel(entry.kind)}</span>
             </div>
-            {e.creatures.length > 0 && <p className="encounter__creatures">{creatureSummary(e.creatures, creatures)}</p>}
-            {e.notes && <p className="encounter__notes">{e.notes}</p>}
+            {entry.creatures.length > 0 && <p className="encounter__creatures">{creatureSummary(entry.creatures, creatures)}</p>}
+            {entry.notes && <p className="encounter__notes">{entry.notes}</p>}
             <div className="encounter__foot">
               {!random && (
                 <label className="encounter__resolved">
-                  <input type="checkbox" checked={e.resolved}
-                    onChange={() => onChange(drafts.map((x, j) => (j === i ? { ...x, resolved: !x.resolved } : x)))} />
+                  <input type="checkbox" checked={entry.resolved}
+                    onChange={() => onChange(drafts.map((item, j) => (j === i ? { ...item, resolved: !item.resolved } : item)))} />
                   Resolved
                 </label>
               )}
@@ -278,7 +279,7 @@ const SAVE_DELAY = 600;
 // The GM's editor for one hex's status, player-facing text, private notes and encounters.
 // Changes autosave shortly after the last edit and immediately when the panel closes.
 // Give it key={hex} so moving to another hex starts afresh.
-export function HexEditor({ col, row, hex, onSave, onClose }: {
+function HexEditorBody({ col, row, hex, onSave, onClose }: {
   col: number,
   row: number,
   hex: HexRecord,
@@ -288,7 +289,7 @@ export function HexEditor({ col, row, hex, onSave, onClose }: {
   const [draft, setDraft] = useState(hex);
   const [saved, setSaved] = useState<'idle' | 'saving' | 'saved'>('idle');
   const [error, setError] = useState<string | null>(null);
-  const { data: creatures } = useCollection('creatures');
+  const creatures = useCollection('creatures');
   // The newest change not yet sent, and the timer that will send it.
   const pending = useRef<HexRecord | null>(null);
   const timer = useRef<number | undefined>(undefined);
@@ -329,22 +330,22 @@ export function HexEditor({ col, row, hex, onSave, onClose }: {
         <PanelHeader title={draft.name.trim() || label} label={draft.name.trim() ? label : 'Unnamed'} onClose={onClose} />
         <fieldset className="hex-status">
           <legend>Status</legend>
-          {STATUSES.map(s => (
-            <label key={s.value}>
-              <input type="radio" name="hex-status" checked={draft.status === s.value} onChange={() => change({ status: s.value })} />
-              {s.label}
+          {STATUSES.map(option => (
+            <label key={option.value}>
+              <input type="radio" name="hex-status" checked={draft.status === option.value} onChange={() => change({ status: option.value })} />
+              {option.label}
             </label>
           ))}
         </fieldset>
         <label className="map-field">
           Name
           <input className="map-input" value={draft.name} maxLength={MAP_NAME_MAX_LENGTH} placeholder="The Black Keep"
-            onChange={e => change({ name: e.target.value })} />
+            onChange={event => change({ name: event.target.value })} />
         </label>
         <label className="map-field">
           Description
           <textarea className="map-input" value={draft.description} maxLength={HEX_DESCRIPTION_MAX_LENGTH}
-            onChange={e => change({ description: e.target.value })} />
+            onChange={event => change({ description: event.target.value })} />
           <span className="map-hint">
             {draft.status === 'hidden'
               ? 'Players see the name and description once the hex is scouted or visited.'
@@ -354,7 +355,7 @@ export function HexEditor({ col, row, hex, onSave, onClose }: {
         <label className="map-field">
           GM notes
           <textarea className="map-input" value={draft.notes} maxLength={HEX_NOTES_MAX_LENGTH}
-            onChange={e => change({ notes: e.target.value })} />
+            onChange={event => change({ notes: event.target.value })} />
           <span className="map-hint">Only you see these, and the encounters below.</span>
         </label>
         <EncounterSection title="Encounters" random={false} entries={draft.encounters} max={MAX_SET_ENCOUNTERS} creatures={creatures}
@@ -374,6 +375,8 @@ export function HexEditor({ col, row, hex, onSave, onClose }: {
 }
 
 // A player's panel for one hex: what the GM has let them know, and nothing to edit.
+export const HexEditor = suspended(HexEditorBody);
+
 export function HexInfo({ col, row, hex, onClose }: {
   col: number,
   row: number,

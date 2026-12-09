@@ -25,7 +25,7 @@ export function ClassStep({ campaignId, level, classes, selected, choices, taken
 }) {
   // Loaded class details, by id, so stepping back and forth doesn't fetch again.
   const [details, setDetails] = useState<Record<string, ClassDetail | 'failed'>>({});
-  const current = selected ? classes.find(c => c.id === selected) : classes[0];
+  const current = selected ? classes.find(option => option.id === selected) : classes[0];
 
   useEffect(() => {
     if (!current || details[current.id]) return;
@@ -60,7 +60,7 @@ export function ClassStep({ campaignId, level, classes, selected, choices, taken
       errors={errorsFor(`classChoice:${choice.id}`)} />
   );
   const featureList = (features: ClassFeature[]) => (
-    <dl className="pick-card__entries">
+    <dl className="pick-card__entries" data-terms>
       {features.map(feature => (
         <div key={`${feature.id}@${feature.level}`} className="pick-entry">
           <dt>{feature.name}<span className="pick-entry__level">Level {feature.level}</span></dt>
@@ -74,7 +74,7 @@ export function ClassStep({ campaignId, level, classes, selected, choices, taken
   );
 
   const subclass = detail && detail !== 'failed'
-    ? detail.subclasses.find(s => s.id === choices[detail.subclassChoice?.id ?? '']) : undefined;
+    ? detail.subclasses.find(option => option.id === choices[detail.subclassChoice?.id ?? '']) : undefined;
 
   return (
     <>
@@ -88,7 +88,7 @@ export function ClassStep({ campaignId, level, classes, selected, choices, taken
         {detail === 'failed' && <p className="setting-error">Couldn’t load this class. Try again.</p>}
         {detail && detail !== 'failed' && (
           <>
-            <dl className="pick-card__facts">
+            <dl className="pick-card__facts" data-terms>
               <dt>Primary ability</dt><dd>{detail.primaryAbility.join(' or ') || '—'}</dd>
               <dt>Saving throws</dt><dd>{detail.savingThrows.join(', ') || '—'}</dd>
               <dt>Armor</dt><dd>{detail.armor.join(', ') || 'None'}</dd>

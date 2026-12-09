@@ -17,7 +17,7 @@ export default function CampaignSetup() {
 
             <div className="campaign-name">
                 <span className="setting-caption">Campaign Name</span>
-                <Form method="post" className="campaign-name__form">
+                <Form method="post" replace className="campaign-name__form">
                     <input
                         name="name"
                         className="campaign-name__input"

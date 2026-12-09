@@ -43,9 +43,9 @@ export function SpellChecklist({ label, spells, selected, limit, onChange, locke
   const groups = useMemo(() => {
     const needle = query.trim().toLowerCase();
     const picked = new Set(selected);
-    const shown = [...locked.map(s => ({ ...s, locked: true })), ...spells.map(s => ({ ...s, locked: false }))]
-      .filter(s => !needle || s.label.toLowerCase().includes(needle))
-      .filter(s => !onlyChosen || s.locked || picked.has(s.key));
+    const shown = [...locked.map(spell => ({ ...spell, locked: true })), ...spells.map(spell => ({ ...spell, locked: false }))]
+      .filter(spell => !needle || spell.label.toLowerCase().includes(needle))
+      .filter(spell => !onlyChosen || spell.locked || picked.has(spell.key));
     const byLevel = new Map<number, typeof shown>();
     for (const spell of shown) byLevel.set(spell.level, [...(byLevel.get(spell.level) ?? []), spell]);
     return [...byLevel.entries()].sort(([a], [b]) => a - b);
@@ -63,10 +63,10 @@ export function SpellChecklist({ label, spells, selected, limit, onChange, locke
         </span>
         {spells.length + locked.length > SEARCH_FROM && (
           <input type="search" className="rules-select spell-checklist__search" placeholder="Search spells"
-            aria-label={`Search ${label}`} value={query} onChange={e => setQuery(e.target.value)} />
+            aria-label={`Search ${label}`} value={query} onChange={event => setQuery(event.target.value)} />
         )}
         <label className="spell-checklist__only">
-          <input type="checkbox" checked={onlyChosen} onChange={e => setOnlyChosen(e.target.checked)} />
+          <input type="checkbox" checked={onlyChosen} onChange={event => setOnlyChosen(event.target.checked)} />
           Chosen only
         </label>
       </div>
@@ -75,7 +75,7 @@ export function SpellChecklist({ label, spells, selected, limit, onChange, locke
         <section key={level} className="spell-checklist__group" aria-labelledby={`${id}-level-${level}`}>
           <h4 id={`${id}-level-${level}`} className="spell-checklist__level">
             {LEVEL_NAMES[level] ?? `Level ${level}`}
-            <span className="spell-checklist__level-count">{list.filter(s => s.locked || chosen.has(s.key)).length} chosen</span>
+            <span className="spell-checklist__level-count">{list.filter(spell => spell.locked || chosen.has(spell.key)).length} chosen</span>
           </h4>
           <ul className="spell-checklist__list">
             {list.map(spell => {

@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 
 import { takeRest, type PlayState, type RestRequest, type RestResult } from '../../api/characters';
 import { useEntry } from '../../packs/usePacks';
+import { suspended } from '../../packs/suspended';
 import { RulesText } from '../RulesText';
 import '../DeleteCampaignDialog.css';
 import { SidePanel } from './SidePanel';
@@ -50,15 +51,14 @@ const BENEFITS = '**Benefits of the Rest.**';
 
 // A rest rule's text exactly as the pack has it.
 // part splits the Long Rest rule at its benefits into intro and details, or shows the whole text when omitted.
-function RuleDescription({ id, part, className }: { id: string, part?: 'intro' | 'details', className?: string }) {
-  const { entry, loading } = useEntry('rules', id);
-  if (loading) return null;
+const RuleDescription = suspended(function RuleDescription({ id, part, className }: { id: string, part?: 'intro' | 'details', className?: string }) {
+  const entry = useEntry('rules', id);
   const text = entry?.description;
   if (!text) return <p className="muted">The rules text for this rest isn’t installed.</p>;
   const at = text.indexOf(BENEFITS);
   const shown = !part || at < 0 ? (part === 'details' ? '' : text) : part === 'intro' ? text.slice(0, at) : text.slice(at);
   return shown.trim() ? <RulesText className={className}>{shown.trim()}</RulesText> : null;
-}
+});
 
 
 function useRest(characterId: string, onRested: (state: PlayState) => void) {
@@ -81,7 +81,7 @@ function Checkbox({ checked, disabled, onChange, children }: {
 }) {
   return (
     <label className="rest-dialog__check">
-      <input type="checkbox" checked={checked} disabled={disabled} onChange={e => onChange(e.target.checked)} />
+      <input type="checkbox" checked={checked} disabled={disabled} onChange={event => onChange(event.target.checked)} />
       <span>{children}</span>
     </label>
   );

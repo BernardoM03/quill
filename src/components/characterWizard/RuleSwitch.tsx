@@ -11,11 +11,11 @@ export function RuleSwitch<T extends string>({ label, options, value, allowed, o
     <div className="rule-switch">
       <span className="setting-caption">{label}</span>
       <div className="segmented" role="radiogroup" aria-label={label}>
-        {options.map(o => (
-          <button key={o.value} type="button" role="radio" aria-checked={o.value === value}
-            disabled={o.value !== value && allowed !== undefined && !allowed.includes(o.value)}
-            onClick={() => o.value !== value && onChange(o.value)}>
-            {o.label}
+        {options.map(option => (
+          <button key={option.value} type="button" role="radio" aria-checked={option.value === value}
+            disabled={option.value !== value && allowed !== undefined && !allowed.includes(option.value)}
+            onClick={() => option.value !== value && onChange(option.value)}>
+            {option.label}
           </button>
         ))}
       </div>

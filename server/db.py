@@ -222,6 +222,33 @@ MIGRATIONS = [
         PRIMARY KEY (map_id, hex_col, hex_row)
     ) WITHOUT ROWID;
     ''',
+    # 2: one draft per account; keep each player's most recently edited draft
+    '''
+    DELETE FROM character_drafts WHERE id NOT IN (
+        SELECT id FROM (
+            SELECT id, ROW_NUMBER() OVER (PARTITION BY owner_id ORDER BY updated_at DESC, id) AS n
+            FROM character_drafts
+        ) WHERE n = 1
+    );
+    DROP INDEX character_drafts_owner;
+    CREATE UNIQUE INDEX character_drafts_one_per_owner ON character_drafts(owner_id);
+    ''',
+    # 3: store raw invite tokens so active invite links stay copyable
+    f'''
+    DROP TABLE invites;
+    CREATE TABLE invites (
+        id          TEXT PRIMARY KEY,                   -- UUID
+        campaign_id TEXT NOT NULL REFERENCES campaigns(id) ON DELETE CASCADE,
+        created_by  TEXT NOT NULL REFERENCES users(id),
+        token       TEXT NOT NULL UNIQUE,               -- URL-safe invite token
+        max_uses    INTEGER CHECK (max_uses IS NULL OR max_uses > 0),  -- NULL = unlimited
+        use_count   INTEGER NOT NULL DEFAULT 0,
+        expires_at  TEXT,                               -- NULL = never
+        revoked_at  TEXT,
+        created_at  TEXT NOT NULL DEFAULT {NOW_SQL}
+    );
+    CREATE INDEX invites_campaign ON invites(campaign_id);
+    ''',
 ]
 SCHEMA_VERSION = len(MIGRATIONS)
 

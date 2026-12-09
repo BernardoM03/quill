@@ -18,8 +18,8 @@ export function toggleLand(campaignId: string, mapId: string, update: UpdateGmMa
   return updateMap(campaignId, mapId, { land: isLand ? { remove: [[col, row]] } : { add: [[col, row]] } })
     .then(saved => {
       // A hex put back may have details from before it was taken off.
-      const kept = saved.hexes.find(h => h.col === col && h.row === row);
-      if (kept) update(map => ({ ...map, hexes: [...map.hexes.filter(h => h.col !== col || h.row !== row), kept] }));
+      const kept = saved.hexes.find(hex => hex.col === col && hex.row === row);
+      if (kept) update(map => ({ ...map, hexes: [...map.hexes.filter(hex => hex.col !== col || hex.row !== row), kept] }));
     })
     .catch(err => {
       // Refused: put the page back as it was.

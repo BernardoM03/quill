@@ -10,8 +10,8 @@ export function SpellChoiceField({ choice, value, onChoose, errors }: {
   errors: string[];
 }) {
   const picked = Array.isArray(value) ? value : value ? [value] : [];
-  const spells = choice.options.map(o => ({
-    key: o.key, label: o.label, level: o.level ?? 0, school: o.school, description: o.description,
+  const spells = choice.options.map(option => ({
+    key: option.key, label: option.label, level: option.level ?? 0, school: option.school, description: option.description,
   }));
   return (
     <div className="pick-choice">

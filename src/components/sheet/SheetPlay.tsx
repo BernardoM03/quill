@@ -3,6 +3,7 @@ import { useState } from 'react';
 import type { PlayState, SheetStats, StatePatch } from '../../api/characters';
 import { defenseRows, type DefenseEntry } from './defenses';
 import { useCollection } from '../../packs/usePacks';
+import { suspended } from '../../packs/suspended';
 import { Glyph } from '../Glyph';
 import { SheetBox } from './SheetStats';
 import { SheetTerm } from './SheetTerm';
@@ -34,8 +35,8 @@ function NumberField({ label, value, min, max, className, onCommit }: {
   return (
     <input className={`sheet-number${className ? ` ${className}` : ''}`} type="number" inputMode="numeric"
       aria-label={label} min={min} max={max} value={text ?? value}
-      onChange={e => setText(e.target.value)} onBlur={commit}
-      onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} />
+      onChange={event => setText(event.target.value)} onBlur={commit}
+      onKeyDown={event => { if (event.key === 'Enter') (event.target as HTMLInputElement).blur(); }} />
   );
 }
 
@@ -85,7 +86,7 @@ function HealDamage({ currentHp, maxHp, tempHp, onChange }: {
     <div className="sheet-hp__adjust">
       <button type="button" className="sheet-hp__heal" disabled={!valid || currentHp >= maxHp} onClick={heal}>Heal</button>
       <input className="sheet-hp__amount" type="number" inputMode="numeric" min={1} max={999} aria-label="Amount to heal or damage"
-        value={amount} onChange={e => setAmount(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') heal(); }} />
+        value={amount} onChange={event => setAmount(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') heal(); }} />
       <button type="button" className="sheet-hp__damage" disabled={!valid} onClick={damage}>Damage</button>
     </div>
   );
@@ -183,14 +184,14 @@ function shown<T>(items: T[]): { visible: T[], more: number } {
 // A box split into resistances and immunities on the left and current conditions on the right.
 // A * marks a defense that needs an active feature, named on hover.
 // Each half shows a couple of items, and "+N more" or clicking the half opens the full list.
-export function DefensesConditionsBox({ state, canEdit, defenses, onOpenConditions, onOpenDefenses }: PlayProps & {
+function DefensesConditionsBoxBody({ state, canEdit, defenses, onOpenConditions, onOpenDefenses }: PlayProps & {
   defenses: SheetStats['defenses'] | null,
   // Open the Conditions / Defenses panels beside the sheet.
   onOpenConditions: () => void,
   onOpenDefenses: () => void,
 }) {
-  const conditions = useCollection('conditions').data;
-  const name = (id: string) => conditions?.get(id)?.name ?? id.split('/').pop() ?? id;
+  const conditions = useCollection('conditions');
+  const name = (id: string) => conditions.get(id)?.name ?? id.split('/').pop() ?? id;
   const active = [...state.conditions.map(name), ...(state.exhaustion ? [`Exhaustion ${state.exhaustion}`] : [])];
   const rows = defenseRows(defenses);
   const defenseList = shown(rows);
@@ -204,7 +205,7 @@ export function DefensesConditionsBox({ state, canEdit, defenses, onOpenConditio
         </h2>
         {rows.length === 0 ? <span className="sheet-defenses__empty">None</span> : (
           <ul className="sheet-defenses__list">
-            {defenseList.visible.map(d => <DefenseRow key={d.kind + d.name} row={d} plain />)}
+            {defenseList.visible.map(defense => <DefenseRow key={defense.kind + defense.name} row={defense} plain />)}
             {defenseList.more > 0 && (
               <li><button type="button" className="sheet-defenses__more" onClick={onOpenDefenses}>+{defenseList.more} more</button></li>
             )}
@@ -230,10 +231,12 @@ export function DefensesConditionsBox({ state, canEdit, defenses, onOpenConditio
 // One resistance or immunity whose R / I tag and name are rules words with tooltips.
 // The * names the feature that must be active.
 // plain renders bare text for the sheet itself, where rules open in the side panel instead of on hover.
-export function DefenseRow({ row, plain = false }: { row: DefenseEntry, plain?: boolean }) {
-  const conditions = useCollection('conditions').data;
+export const DefensesConditionsBox = suspended(DefensesConditionsBoxBody);
+
+function DefenseRowBody({ row, plain = false }: { row: DefenseEntry, plain?: boolean }) {
+  const conditions = useCollection('conditions');
   const name = row.name.toLowerCase();
-  const isCondition = !!conditions && [...conditions.values()].some(c => c.name.toLowerCase() === name);
+  const isCondition = [...conditions.values()].some(condition => condition.name.toLowerCase() === name);
   const star = row.condition && <sup title={`${row.label} while ${row.condition} is active`}>*</sup>;
   if (plain) {
     return (
@@ -253,3 +256,5 @@ export function DefenseRow({ row, plain = false }: { row: DefenseEntry, plain?: 
     </li>
   );
 }
+
+export const DefenseRow = suspended(DefenseRowBody);
