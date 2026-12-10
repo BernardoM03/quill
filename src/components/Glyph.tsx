@@ -31,7 +31,11 @@ const GLYPHS = {
 
 export type GlyphName = keyof typeof GLYPHS;
 
-export function Glyph({ name, size, className }: { name: GlyphName, size: number, className?: string }) {
+export function Glyph({ name, size, className }: {
+  name: GlyphName,
+  size: number,
+  className?: string,
+}) {
   const glyph: Glyph = GLYPHS[name];
   return (
     <svg className={className} viewBox={glyph.viewBox} width={size} height={size} aria-hidden="true" fill="currentColor">

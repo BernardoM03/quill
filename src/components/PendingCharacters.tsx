@@ -14,7 +14,10 @@ function errorMessage(err: unknown, fallback: string): string {
 // The GM's queues of characters awaiting approval and of requested character swaps.
 // Renders nothing for anyone else, or while both are empty.
 // onSwapReviewed lets the page reload the party once a swap changes who is active.
-export default function PendingCharacters({ campaignId, onSwapReviewed }: { campaignId: string, onSwapReviewed?: () => void }) {
+export default function PendingCharacters({ campaignId, onSwapReviewed }: {
+    campaignId: string,
+    onSwapReviewed?: () => void,
+}) {
     const [pending, setPending] = useState<PendingCharacter[] | null>(null)
     const [swaps, setSwaps] = useState<PendingSwap[] | null>(null)
     // The character whose reject form is open.

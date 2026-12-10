@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useRevalidator } from "react-router";
 
 import { createInvite, joinLink, revokeInvite, type Invite } from "../../api/invites";
+import { PageSection } from "../PageSection";
 import "./CampaignSettings.css";
 
 const EXPIRY_OPTIONS = [
@@ -29,7 +30,10 @@ function inviteSummary(invite: Invite): string {
 }
 
 // Active campaign invite links.
-export function CampaignInviteSettings({ campaignId, invites }: { campaignId: string, invites: Invite[] | null }) {
+export function CampaignInviteSettings({ campaignId, invites }: {
+    campaignId: string,
+    invites: Invite[] | null,
+}) {
     const { revalidate } = useRevalidator()
     const [days, setDays] = useState('7')
     const [uses, setUses] = useState('')
@@ -56,8 +60,7 @@ export function CampaignInviteSettings({ campaignId, invites }: { campaignId: st
     }
 
     return (
-        <div className="setting-section">
-            <span className="setting-caption">Invites</span>
+        <PageSection title="Invites">
             <div className="invite-create">
                 <select className="rules-select" aria-label="Expires after" value={days}
                     onChange={event => setDays(event.target.value)}>
@@ -96,6 +99,6 @@ export function CampaignInviteSettings({ campaignId, invites }: { campaignId: st
                     ))}
                 </ul>
             )}
-        </div>
+        </PageSection>
     )
 }

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 
 import { getDeletedAccounts, restoreAccount, type DeletedAccount, type RestoreResult } from "../api/admin";
 import BackButton from "../components/BackButton";
+import { PageSection } from "../components/PageSection";
 import "../components/campaignSettings/CampaignSettings.css";
 import "./Admin.css";
 
@@ -56,8 +57,7 @@ export default function Admin() {
             <h1>Admin</h1>
             {loadError && <p className="muted">{loadError}</p>}
             {accounts && (
-                <div className="setting-section">
-                    <span className="setting-caption">Deleted Accounts</span>
+                <PageSection title="Deleted Accounts">
                     <p className="setting-hint">
                         Accounts deleted with the default option can be restored for 30 days, then they’re permanently deleted.
                     </p>
@@ -91,7 +91,7 @@ export default function Admin() {
                             ))}
                         </ul>
                     )}
-                </div>
+                </PageSection>
             )}
         </div>
     )

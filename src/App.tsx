@@ -5,6 +5,7 @@ import CampaignCard from './components/CampaignCard'
 import CharacterCard from './components/CharacterCard'
 import DraftCard from './components/DraftCard'
 import LegalFooter from './components/LegalFooter'
+import { PageSection } from './components/PageSection'
 import type { homeLoader } from './loaders/homeRoute'
 
 import './App.css'
@@ -30,8 +31,7 @@ export default function App() {
       </header>
 
       {/* CAMPAIGNS SECTION */}
-      <div className="setting-section">
-        <span className="setting-caption">Your Campaigns</span>
+      <PageSection title="Your Campaigns">
 
         {hasCampaigns ? (
           <div>
@@ -61,11 +61,10 @@ export default function App() {
             <p className="muted">You aren't in any campaigns yet. Ask your GM for an invite link.</p>
           )
         )}
-      </div>
+      </PageSection>
 
       {/* CHARACTERS */}
-      <div className="setting-section">
-        <span className="setting-caption">Your Characters</span>
+      <PageSection title="Your Characters">
 
         {hasCharacters ? (
           <ul className="character-list">
@@ -92,7 +91,7 @@ export default function App() {
         <div className="home-actions">
           <Link to="/characters/new" className="setting-button">Create Character</Link>
         </div>
-      </div>
+      </PageSection>
 
       {/* FOOTER */}
       <LegalFooter />

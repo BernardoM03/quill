@@ -2,12 +2,16 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 
 import { listMaps, type MapSummary } from '../../api/maps';
+import { PageSection } from '../PageSection';
 import { AddMapDialog } from './AddMapDialog';
 import './Maps.css';
 
 // The campaign page's map list, where the GM can also add maps.
 // Players see only public finalized maps, and nothing at all when there are none.
-export function CampaignMaps({ campaignId, canEdit }: { campaignId: string, canEdit: boolean }) {
+export function CampaignMaps({ campaignId, canEdit }: {
+  campaignId: string,
+  canEdit: boolean,
+}) {
   const navigate = useNavigate();
   const [maps, setMaps] = useState<MapSummary[] | null>(null);
   const [adding, setAdding] = useState(false);
@@ -19,8 +23,7 @@ export function CampaignMaps({ campaignId, canEdit }: { campaignId: string, canE
   if (!maps || (maps.length === 0 && !canEdit)) return null;
 
   return (
-    <div className="setting-section campaign-maps">
-      <span className="setting-caption">Maps</span>
+    <PageSection title="Maps" className="campaign-maps">
       {maps.length > 0 ? (
         <ul className="character-list">
           {maps.map(map => (
@@ -49,6 +52,6 @@ export function CampaignMaps({ campaignId, canEdit }: { campaignId: string, canE
           onCreated={mapId => navigate(`/campaign/${campaignId}/maps/${mapId}`)}
           onClose={() => setAdding(false)} />
       )}
-    </div>
+    </PageSection>
   );
 }

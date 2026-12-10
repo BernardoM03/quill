@@ -14,7 +14,10 @@ export interface SheetInfo {
 }
 
 // Shows a feature's or spell's rules text beside the sheet instead of unfolding it in the list.
-export function InfoPanel({ info, onClose }: { info: SheetInfo, onClose: () => void }) {
+export function InfoPanel({ info, onClose }: {
+  info: SheetInfo,
+  onClose: () => void,
+}) {
   return (
     <SidePanel label={info.title} term={info.id.startsWith('term:') ? info.id.slice(5) : undefined} onClose={onClose}>
       <div className="rest-dialog__header">

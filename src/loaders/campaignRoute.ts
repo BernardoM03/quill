@@ -1,7 +1,8 @@
 import { redirect, type ActionFunctionArgs, type LoaderFunctionArgs } from 'react-router'
 
-import { CAMPAIGN_NAME_MAX_LENGTH, createCampaign, getCampaign, getMembers, updateCampaignDescription, updateCampaignName } from '../api/campaigns'
+import { CAMPAIGN_NAME_MAX_LENGTH, createCampaign, getCampaign, getMembers, updateCampaignDescription, updateCampaignName, updateCampaignQuestions } from '../api/campaigns'
 import { getInvites } from '../api/invites'
+import type { Question } from '../datatypes/generated/campaign-settings'
 
 const INVALID_NAME = `Name must be 1–${CAMPAIGN_NAME_MAX_LENGTH} characters and cannot contain control characters.`
 
@@ -52,6 +53,22 @@ export async function campaignSettingsDescriptionAction({ request, params }: Act
         return { ok: true as const }
     } catch (err) {
         return { error: errorMessage(err, 'Could not save description.') }
+    }
+}
+
+export async function campaignSettingsQuestionsAction({ request, params }: ActionFunctionArgs) {
+    const form = await request.formData()
+    const questions = JSON.parse(String(form.get('questions') ?? '[]')) as Question[]
+    if (questions.some(question => !question.prompt.trim())) {
+        return { error: 'Every question needs a prompt.' }
+    }
+    const cleaned = questions.map(question => ({ ...question, prompt: question.prompt.trim() }))
+
+    try {
+        await updateCampaignQuestions(params.campaignID as string, cleaned)
+        return { ok: true as const }
+    } catch (err) {
+        return { error: errorMessage(err, 'Could not save the questions.') }
     }
 }
 

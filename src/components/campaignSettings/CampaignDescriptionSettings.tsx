@@ -7,6 +7,7 @@ import type { campaignSettingsDescriptionAction } from "../../loaders/campaignRo
 import "./CampaignSettings.css";
 import { useReadOnly } from "./ReadOnly";
 import { Glyph } from "../Glyph";
+import { PageSection } from "../PageSection";
 
 export function CampaignDescriptionSettings({ description }: { description: string | null }) {
     const fetcher = useFetcher<typeof campaignSettingsDescriptionAction>()
@@ -30,7 +31,7 @@ export function CampaignDescriptionSettings({ description }: { description: stri
 
     if (!editing) {
         return (
-            <div className="setting-section campaign-description">
+            <PageSection className="campaign-description">
                 <div className="campaign-description__header">
                     <span className="setting-caption">Description</span>
                     {!readOnly && (
@@ -42,13 +43,12 @@ export function CampaignDescriptionSettings({ description }: { description: stri
                 <div className="campaign-description__body markdown">
                     {description ? <Markdown>{description}</Markdown> : <p className="muted">No description provided.</p>}
                 </div>
-            </div>
+            </PageSection>
         )
     }
 
     return (
-        <div className="setting-section campaign-description">
-            <span className="setting-caption">Description</span>
+        <PageSection title="Description" className="campaign-description">
             <fetcher.Form method="post" action="description" className="campaign-description__editor">
                 <input type="hidden" name="description" value={draft} />
                 <div className="tabs" role="tablist">
@@ -80,6 +80,6 @@ export function CampaignDescriptionSettings({ description }: { description: stri
                     <button type="submit" className="setting-button" disabled={saving || readOnly}>Save</button>
                 </div>
             </fetcher.Form>
-        </div>
+        </PageSection>
     )
 }

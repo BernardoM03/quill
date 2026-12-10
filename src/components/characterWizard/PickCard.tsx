@@ -49,7 +49,10 @@ export function PickCarousel({ caption, items, selected, onSelect, extra, childr
 
 // A picked option's name and rules text. Text in several parts, such as a feat's benefits,
 // starts below the name with each part on its own line; a single sentence follows the name.
-function OptionNote({ name, text }: { name: string; text: string }) {
+function OptionNote({ name, text }: {
+  name: string;
+  text: string;
+}) {
   if (/\n\s*\n/.test(text)) {
     return (
       <div className="pick-choice__option-note">

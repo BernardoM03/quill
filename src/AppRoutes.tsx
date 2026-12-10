@@ -21,7 +21,7 @@ import { loginLoader, loginAction } from './loaders/loginRoute';
 import { homeLoader } from './loaders/homeRoute'
 import { setupAction, setupLoader } from './loaders/setupRoute'
 import { requireAdmin } from './loaders/requireAdmin';
-import { setupCampaignNameAction, campaignSettingsLoader, campaignSettingsNameAction, campaignSettingsDescriptionAction } from './loaders/campaignRoute';
+import { setupCampaignNameAction, campaignSettingsLoader, campaignSettingsNameAction, campaignSettingsDescriptionAction, campaignSettingsQuestionsAction } from './loaders/campaignRoute';
 
 
 export default function AppRoutes(): RouteObject[] {
@@ -44,6 +44,7 @@ export default function AppRoutes(): RouteObject[] {
           children: [
             { path: "name", action: campaignSettingsNameAction },
             { path: "description", action: campaignSettingsDescriptionAction },
+            { path: "questions", action: campaignSettingsQuestionsAction },
           ],
         },
         { path: "/campaign/:campaignID", element: <CampaignView /> },

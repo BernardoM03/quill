@@ -29,7 +29,11 @@ const COMBAT_ACTIONS = ['Attack', 'Dash', 'Disengage', 'Dodge', 'Help', 'Hide', 
 const signed = (n: number | null | undefined) => (n == null ? '—' : n >= 0 ? `+${n}` : `${n}`);
 
 // A row of filter chips, the first being "All".
-function Filters<T extends string>({ options, value, onChange }: { options: [T, string][], value: T, onChange: (v: T) => void }) {
+function Filters<T extends string>({ options, value, onChange }: {
+  options: [T, string][],
+  value: T,
+  onChange: (v: T) => void,
+}) {
   return (
     <div className="details-filters" role="group" aria-label="Filter">
       {options.map(([id, label]) => (
@@ -40,7 +44,11 @@ function Filters<T extends string>({ options, value, onChange }: { options: [T, 
   );
 }
 
-function Section({ title, aside, children }: { title: string, aside?: ReactNode, children: ReactNode }) {
+function Section({ title, aside, children }: {
+  title: string,
+  aside?: ReactNode,
+  children: ReactNode,
+}) {
   return (
     <section className="details-section">
       <h3 className="details-section__title">{title}{aside && <span className="details-section__aside">{aside}</span>}</h3>
@@ -51,7 +59,10 @@ function Section({ title, aside, children }: { title: string, aside?: ReactNode,
 
 // Remaining uses of a limited-use feature, as tick boxes for a few or a − / + counter for a pool (Lay On Hands).
 function Uses({ feature, state, canEdit, onChange }: {
-  feature: SheetFeature, state: PlayState, canEdit: boolean, onChange: PlayChange,
+  feature: SheetFeature,
+  state: PlayState,
+  canEdit: boolean,
+  onChange: PlayChange,
 }) {
   const uses = feature.uses!;
   const spent = state.featureUses[feature.id] ?? 0;
@@ -81,7 +92,11 @@ function Uses({ feature, state, canEdit, onChange }: {
 }
 
 // A name that toggles its rules text in the panel beside the sheet.
-function InfoButton({ info, openInfo, onInfo }: { info: SheetInfo } & InfoProps) {
+function InfoButton({ info, openInfo, onInfo }: {
+  info: SheetInfo,
+  openInfo: string | null,
+  onInfo: (info: SheetInfo | null) => void,
+}) {
   const open = openInfo === info.id;
   return (
     <button type="button" className={`details-feature__name${open ? ' details-feature__name--on' : ''}`}
@@ -91,8 +106,14 @@ function InfoButton({ info, openInfo, onInfo }: { info: SheetInfo } & InfoProps)
 
 // One feature with its source and any uses.
 function FeatureEntry({ feature, state, canEdit, onChange, meta, ...info }: {
-  feature: SheetFeature, state: PlayState, canEdit: boolean, onChange: PlayChange, meta?: string,
-} & InfoProps) {
+  feature: SheetFeature,
+  state: PlayState,
+  canEdit: boolean,
+  onChange: PlayChange,
+  meta?: string,
+  openInfo: string | null,
+  onInfo: (info: SheetInfo | null) => void,
+}) {
   return (
     <li className="details-feature">
       <div className="details-feature__head">
@@ -112,7 +133,13 @@ function sourceLabel(feature: SheetFeature): string {
 
 type ActionFilter = 'all' | 'action' | 'bonusAction' | 'reaction' | 'other' | 'limited';
 
-function ActionsTab({ character, canEdit, onChange, openInfo, onInfo }: TabProps) {
+function ActionsTab({ character, canEdit, onChange, openInfo, onInfo }: {
+  character: CharacterSummary,
+  canEdit: boolean,
+  onChange: PlayChange,
+  openInfo: string | null,
+  onInfo: (info: SheetInfo | null) => void,
+}) {
   const [filter, setFilter] = useState<ActionFilter>('all');
   const { state } = character;
   const actionable = character.features.filter(feature => feature.activation !== 'passive' || feature.uses);
@@ -169,7 +196,14 @@ function ActionsTab({ character, canEdit, onChange, openInfo, onInfo }: TabProps
   );
 }
 
-function SpellsTab({ character, canEdit, onChange, openInfo, onInfo, onPrepare }: TabProps) {
+function SpellsTab({ character, canEdit, onChange, openInfo, onInfo, onPrepare }: {
+  character: CharacterSummary,
+  canEdit: boolean,
+  onChange: PlayChange,
+  openInfo: string | null,
+  onInfo: (info: SheetInfo | null) => void,
+  onPrepare?: () => void,
+}) {
   const { state, spells, spellPreparation: preparation } = character;
   const casting = character.stats?.spellcasting;
   const slotLevels = Object.keys(state.spellSlots).sort();
@@ -244,7 +278,11 @@ function spellMeta(spell: SheetSpell, tags: string): string {
   return [ORDINALS[spell.level]?.replace('Cantrips', 'Cantrip'), tags, spell.castingTime, spell.range, spell.duration].filter(Boolean).join(' · ');
 }
 
-function SpellTable({ spells, ...info }: { spells: SheetSpell[] } & InfoProps) {
+function SpellTable({ spells, ...info }: {
+  spells: SheetSpell[],
+  openInfo: string | null,
+  onInfo: (info: SheetInfo | null) => void,
+}) {
   return (
     <table className="details-table details-table--spells">
       <thead><tr><th>Name</th><th>Time</th><th>Range</th><th>Duration</th></tr></thead>
@@ -272,7 +310,13 @@ function SpellTable({ spells, ...info }: { spells: SheetSpell[] } & InfoProps) {
 
 type FeatureFilter = 'all' | 'class' | 'species' | 'feat';
 
-function FeaturesTab({ character, canEdit, onChange, openInfo, onInfo }: TabProps) {
+function FeaturesTab({ character, canEdit, onChange, openInfo, onInfo }: {
+  character: CharacterSummary,
+  canEdit: boolean,
+  onChange: PlayChange,
+  openInfo: string | null,
+  onInfo: (info: SheetInfo | null) => void,
+}) {
   const [filter, setFilter] = useState<FeatureFilter>('all');
   const groups: [FeatureFilter, string, SheetFeature[]][] = [
     ['class', 'Class Features', character.features.filter(feature => feature.source === 'class' || feature.source === 'subclass')],
@@ -308,11 +352,14 @@ function detailText(details: Record<string, unknown>, key: string): string {
 }
 
 // The character's own writing, or a muted hint saying where to add it.
-function Writing({ text, empty }: { text: string, empty: string }) {
+function Writing({ text, empty }: {
+  text: string,
+  empty: string,
+}) {
   return text ? <p className="details-writing">{text}</p> : <p className="details-empty">{empty}</p>;
 }
 
-const BackgroundTab = suspended(function BackgroundTab({ character }: TabProps) {
+const BackgroundTab = suspended(function BackgroundTab({ character }: { character: CharacterSummary }) {
   const details = (character.draft.details ?? {}) as Record<string, unknown>;
   const backgroundId = typeof character.draft.background === 'string' ? character.draft.background : '';
   const background = useEntry('origins', backgroundId);
@@ -349,7 +396,7 @@ const BackgroundTab = suspended(function BackgroundTab({ character }: TabProps) 
   );
 });
 
-function NotesTab({ character }: TabProps) {
+function NotesTab({ character }: { character: CharacterSummary }) {
   const details = (character.draft.details ?? {}) as Record<string, unknown>;
   const sections: [string, string][] = [
     ['organizations', 'Organizations'], ['allies', 'Allies'], ['enemies', 'Enemies'], ['backstory', 'Backstory'], ['other', 'Other'],
@@ -373,33 +420,28 @@ function NotesTab({ character }: TabProps) {
   );
 }
 
-interface InfoProps {
+// The sheet's tabbed Details panel for actions, spells, inventory, features, background and notes.
+// Rules text opens beside the sheet, and limited-use features and spell slots are tracked here.
+export function DetailsPanel({ error, inventory, ...props }: {
+  character: CharacterSummary,
+  canEdit: boolean,
+  onChange: PlayChange,
   // The feature or spell whose text is open beside the sheet.
   openInfo: string | null,
   // Opens that text beside the sheet, or closes it when given null.
   onInfo: (info: SheetInfo | null) => void,
-}
-
-interface TabProps extends InfoProps {
-  character: CharacterSummary,
-  canEdit: boolean,
-  onChange: PlayChange,
   // Opens the Prepare Spells panel beside the sheet.
   onPrepare?: () => void,
-}
-
-// The Inventory tab's scrolls and what can be done with them.
-export interface InventoryProps {
-  scrolls: CharacterScrolls | null | 'loading' | 'failed',
-  isOwner: boolean,
-  onUseScroll: (scrollId: string) => void,
-  onGiveScroll: () => void,
-  onScrollsChanged: () => void,
-}
-
-// The sheet's tabbed Details panel for actions, spells, inventory, features, background and notes.
-// Rules text opens beside the sheet, and limited-use features and spell slots are tracked here.
-export function DetailsPanel({ error, inventory, ...props }: TabProps & { error: string | null, inventory: InventoryProps }) {
+  error: string | null,
+  // The Inventory tab's scrolls and what can be done with them.
+  inventory: {
+    scrolls: CharacterScrolls | null | 'loading' | 'failed',
+    isOwner: boolean,
+    onUseScroll: (scrollId: string) => void,
+    onGiveScroll: () => void,
+    onScrollsChanged: () => void,
+  },
+}) {
   const [tab, setTab] = useState<TabId>('actions');
   const body: Record<TabId, ReactNode> = {
     actions: <ActionsTab {...props} />,

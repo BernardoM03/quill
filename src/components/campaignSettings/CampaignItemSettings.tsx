@@ -11,10 +11,11 @@ const keysInOrder = (values: string[]) => [...new Set(values)];
 
 const RARITY_ORDER = ['common', 'uncommon', 'rare', 'veryRare', 'legendary', 'artifact', 'varies'];
 
-type Props = { allowed: string[] | null; onChange: SaveAllowed };
-
 // Mundane equipment, grouped by category (weapons, armor, gear, ...).
-export const EquipmentSettings = suspended(function EquipmentSettings({ allowed, onChange }: Props) {
+export const EquipmentSettings = suspended(function EquipmentSettings({ allowed, onChange }: {
+  allowed: string[] | null;
+  onChange: SaveAllowed;
+}) {
   const all = [...useCollection('equipment').values()].sort((first, second) => first.name.localeCompare(second.name));
   const categories = keysInOrder(all.map(item => item.category));
 
@@ -31,7 +32,10 @@ export const EquipmentSettings = suspended(function EquipmentSettings({ allowed,
 }, <p>Loading…</p>);
 
 // Magic items, grouped by rarity and filterable by category (potions, rings, ...).
-export const MagicItemSettings = suspended(function MagicItemSettings({ allowed, onChange }: Props) {
+export const MagicItemSettings = suspended(function MagicItemSettings({ allowed, onChange }: {
+  allowed: string[] | null;
+  onChange: SaveAllowed;
+}) {
   const all = [...useCollection('magic-items').values()].sort((first, second) => first.name.localeCompare(second.name));
   const rarities = keysInOrder(all.map(item => item.rarity))
     .sort((a, b) => RARITY_ORDER.indexOf(a) - RARITY_ORDER.indexOf(b));

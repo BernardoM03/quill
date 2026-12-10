@@ -7,7 +7,10 @@ import '../RulesText.css';
 import './Sheet.css';
 
 // The full list of resistances and immunities in the side panel, with tooltips on headings and rows.
-export function DefensesPanel({ defenses, onClose }: { defenses: SheetStats['defenses'] | null, onClose: () => void }) {
+export function DefensesPanel({ defenses, onClose }: {
+  defenses: SheetStats['defenses'] | null,
+  onClose: () => void,
+}) {
   const rows = defenseRows(defenses);
   const groups = [
     ['Resistances', 'resistance', rows.filter(row => row.kind === 'R')],

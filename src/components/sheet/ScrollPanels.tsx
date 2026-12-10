@@ -20,7 +20,10 @@ const ABILITY_NAMES: Record<string, string> = {
   STR: 'Strength', DEX: 'Dexterity', CON: 'Constitution', INT: 'Intelligence', WIS: 'Wisdom', CHA: 'Charisma',
 };
 
-function PanelHeader({ title, onClose }: { title: string, onClose: () => void }) {
+function PanelHeader({ title, onClose }: {
+  title: string,
+  onClose: () => void,
+}) {
   return (
     <div className="rest-dialog__header">
       <h2 className="delete-dialog__title">{title}</h2>

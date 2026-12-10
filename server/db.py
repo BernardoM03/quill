@@ -9,7 +9,7 @@ DB_PATH = os.path.join(DATA_DIR, 'quill.db')
 NOW_SQL = "(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))"
 
 # Entry n upgrades the database to schema version n. Entry 1 is the whole baseline schema
-# (the pre-release migrations 1-16 squashed into one). Append new migrations and never edit
+# (pre-release migrations squashed into one). Append new migrations and never edit
 # one that has shipped. Migrations run with foreign keys off so a table can be rebuilt
 # (create <table>_new, copy, drop, rename) without DROP TABLE cascading into child tables;
 # init_db runs PRAGMA foreign_key_check before committing.
@@ -62,7 +62,7 @@ MIGRATIONS = [
         id          TEXT PRIMARY KEY,                   -- UUID
         campaign_id TEXT NOT NULL REFERENCES campaigns(id) ON DELETE CASCADE,
         created_by  TEXT NOT NULL REFERENCES users(id),
-        token_hash  TEXT NOT NULL UNIQUE,               -- SHA-256 of the link token; raw token is never stored
+        token       TEXT NOT NULL UNIQUE,               -- URL-safe invite token
         max_uses    INTEGER CHECK (max_uses IS NULL OR max_uses > 0),  -- NULL = unlimited
         use_count   INTEGER NOT NULL DEFAULT 0,
         expires_at  TEXT,                               -- NULL = never
@@ -145,7 +145,7 @@ MIGRATIONS = [
         updated_at  TEXT NOT NULL DEFAULT {NOW_SQL},
         FOREIGN KEY (campaign_id, owner_id) REFERENCES memberships(campaign_id, user_id) ON DELETE CASCADE
     );
-    CREATE INDEX character_drafts_owner ON character_drafts(owner_id, updated_at);
+    CREATE UNIQUE INDEX character_drafts_one_per_owner ON character_drafts(owner_id);
     CREATE INDEX character_drafts_campaign ON character_drafts(campaign_id, owner_id);
 
     -- Changes to an approved character's picks, logged for the GM when characterApproval is on.
@@ -221,33 +221,6 @@ MIGRATIONS = [
         updated_at TEXT NOT NULL DEFAULT {NOW_SQL},
         PRIMARY KEY (map_id, hex_col, hex_row)
     ) WITHOUT ROWID;
-    ''',
-    # 2: one draft per account; keep each player's most recently edited draft
-    '''
-    DELETE FROM character_drafts WHERE id NOT IN (
-        SELECT id FROM (
-            SELECT id, ROW_NUMBER() OVER (PARTITION BY owner_id ORDER BY updated_at DESC, id) AS n
-            FROM character_drafts
-        ) WHERE n = 1
-    );
-    DROP INDEX character_drafts_owner;
-    CREATE UNIQUE INDEX character_drafts_one_per_owner ON character_drafts(owner_id);
-    ''',
-    # 3: store raw invite tokens so active invite links stay copyable
-    f'''
-    DROP TABLE invites;
-    CREATE TABLE invites (
-        id          TEXT PRIMARY KEY,                   -- UUID
-        campaign_id TEXT NOT NULL REFERENCES campaigns(id) ON DELETE CASCADE,
-        created_by  TEXT NOT NULL REFERENCES users(id),
-        token       TEXT NOT NULL UNIQUE,               -- URL-safe invite token
-        max_uses    INTEGER CHECK (max_uses IS NULL OR max_uses > 0),  -- NULL = unlimited
-        use_count   INTEGER NOT NULL DEFAULT 0,
-        expires_at  TEXT,                               -- NULL = never
-        revoked_at  TEXT,
-        created_at  TEXT NOT NULL DEFAULT {NOW_SQL}
-    );
-    CREATE INDEX invites_campaign ON invites(campaign_id);
     ''',
 ]
 SCHEMA_VERSION = len(MIGRATIONS)

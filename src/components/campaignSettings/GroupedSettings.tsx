@@ -1,5 +1,7 @@
 import { useState } from 'react';
 
+import { SegmentedControl } from '../SegmentedControl';
+import { PageSection } from '../PageSection';
 import { SectionHeader, type SectionMode } from './SectionHeader';
 import { refusalText, type SaveAllowed } from './saveAllowed';
 import { Toggle } from './Toggle';
@@ -44,7 +46,7 @@ export function GroupedSettings({ caption, noun, entries, groups, filters, valid
   };
 
   return (
-    <div className="setting-section setting-section--compact">
+    <PageSection className="setting-section--compact">
       <SectionHeader caption={caption} mode={mode} onModeChange={setMode} />
 
       <div className="spell-tools">
@@ -59,14 +61,13 @@ export function GroupedSettings({ caption, noun, entries, groups, filters, valid
           />
         )}
         {filters && filters.length > 0 && (
-          <div className="segmented spell-filter" role="radiogroup" aria-label={`Filter ${noun}`}>
-            <button type="button" role="radio" aria-checked={filter === null} onClick={() => setFilter(null)}>All</button>
-            {filters.map(filterOption => (
-              <button key={filterOption.key} type="button" role="radio" aria-checked={filter === filterOption.key} onClick={() => setFilter(filterOption.key)}>
-                {filterOption.label}
-              </button>
-            ))}
-          </div>
+          <SegmentedControl
+            className="spell-filter"
+            label={`Filter ${noun}`}
+            value={filter}
+            options={[{ value: null, label: 'All' }, ...filters.map(f => ({ value: f.key, label: f.label }))]}
+            onChange={setFilter}
+          />
         )}
       </div>
 
@@ -131,6 +132,6 @@ export function GroupedSettings({ caption, noun, entries, groups, filters, valid
       {mode === 'edit' && query && !pool.some(entry => entry.name.toLowerCase().includes(query)) && (
         <p className="muted">No {noun} match “{search.trim()}”.</p>
       )}
-    </div>
+    </PageSection>
   );
 }

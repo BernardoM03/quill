@@ -1,4 +1,4 @@
-import type { CampaignRules, RuleLimits } from "./campaignRules";
+import type { CampaignRules, CampaignRuleLimits } from "./campaignRules";
 import type { Question } from "./generated/campaign-settings";
 
 export interface CampaignDetails {
@@ -8,7 +8,7 @@ export interface CampaignDetails {
     characters: string[],
     allowedContent: Record<string, string[] | null>
     rules: CampaignRules,
-    ruleLimits: RuleLimits,
+    ruleLimits: CampaignRuleLimits,
     questions: Question[],
     problems: string[]
 };

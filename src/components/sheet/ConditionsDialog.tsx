@@ -16,7 +16,10 @@ const EXHAUSTION_LEVELS = [0, 1, 2, 3, 4, 5, 6];
 // Condition names show their rules as tooltips, and changes save like the rest of the sheet.
 // Without canEdit the switches are shown but disabled.
 function ConditionsDialogBody({ state, canEdit, onChange, onClose }: {
-  state: PlayState, canEdit: boolean, onChange: PlayChange, onClose: () => void,
+  state: PlayState,
+  canEdit: boolean,
+  onChange: PlayChange,
+  onClose: () => void,
 }) {
   const conditions = useCollection('conditions');
 

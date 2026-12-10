@@ -257,7 +257,11 @@ function EncounterSection({ title, random, entries, max, creatures, onChange }: 
   );
 }
 
-function PanelHeader({ title, label, onClose }: { title: string, label: string, onClose: () => void }) {
+function PanelHeader({ title, label, onClose }: {
+  title: string,
+  label: string,
+  onClose: () => void,
+}) {
   return (
     <div>
       <div className="rest-dialog__header">

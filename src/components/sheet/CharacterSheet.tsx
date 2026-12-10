@@ -57,7 +57,10 @@ function FitName({ name }: { name: string }) {
 
 // The owner's header portrait, which picks an image when empty or opens a replace/remove menu.
 // Escape or clicking elsewhere closes the menu.
-function PortraitControl({ character, portrait }: { character: CharacterSummary, portrait: PortraitActions }) {
+function PortraitControl({ character, portrait }: {
+  character: CharacterSummary,
+  portrait: PortraitActions,
+}) {
   const [open, setOpen] = useState(false);
   const wrapper = useRef<HTMLDivElement>(null);
   const has = character.portraitVersion != null;

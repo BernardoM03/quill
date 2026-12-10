@@ -9,7 +9,7 @@ import { CollectionSettings } from "../components/campaignSettings/CampaignColle
 import { ClassSettings } from "../components/campaignSettings/CampaignClassSettings";
 import { SpellSettings } from "../components/campaignSettings/CampaignSpellSettings";
 import { EquipmentSettings, MagicItemSettings } from "../components/campaignSettings/CampaignItemSettings";
-import { AdvancedRulesSettings, RulesSettings } from "../components/campaignSettings/CampaignRulesSettings";
+import { RulesSettings } from "../components/campaignSettings/CampaignRulesSettings";
 import BackButton from "../components/BackButton";
 import DeleteCampaignDialog from "../components/DeleteCampaignDialog";
 import { CampaignNameSettings } from "../components/campaignSettings/CampaignNameSettings";
@@ -168,8 +168,7 @@ export default function CampaignSettings() {
             {rules && (
                 <div>
                     <RulesSettings rules={campaignDetails.rules} limits={campaignDetails.ruleLimits} onChange={handleRulesChange}/>
-                    <AdvancedRulesSettings rules={campaignDetails.rules} onChange={handleRulesChange}/>
-                    <CampaignQuestionsSettings questions={campaignDetails.questions} onSaved={questions => patch({ questions })}/>
+                    <CampaignQuestionsSettings questions={campaignDetails.questions}/>
                 </div>
             )}
             {/* CONTENT SETTINGS TAB */}

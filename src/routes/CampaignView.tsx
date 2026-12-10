@@ -11,6 +11,7 @@ import CharacterChangeLog from "../components/CharacterChangeLog";
 import ScrollRequests from "../components/ScrollRequests";
 import { CampaignMaps } from "../components/maps/CampaignMaps";
 import { CharacterPortrait } from "../components/portrait/CharacterPortrait";
+import { PageSection } from "../components/PageSection";
 import "../components/campaignSettings/CampaignSettings.css";
 import "./CampaignView.css";
 
@@ -102,8 +103,7 @@ export default function CampaignView() {
             {campaignID && <ScrollRequests campaignId={campaignID} />}
             {campaignID && <CharacterChangeLog campaignId={campaignID} />}
 
-            <section className="setting-section">
-                <span className="setting-caption">The Party</span>
+            <PageSection title="The Party">
                 {isPlayer && party && VISIBILITY_NOTES[party.visibility] && (
                     <p className="muted party__note">{VISIBILITY_NOTES[party.visibility]}</p>
                 )}
@@ -147,12 +147,11 @@ export default function CampaignView() {
                         })}
                     </ul>
                 )}
-            </section>
+            </PageSection>
 
             {/* Characters belong to memberships, so a non-member admin can't create one. */}
             {campaign.role !== 'admin' && (
-                <section className="setting-section">
-                    <span className="setting-caption">My Characters</span>
+                <PageSection title="My Characters">
                     {party && party.myCharacters.length === 0 && (
                         <p className="muted">You don’t have a character here yet.</p>
                     )}
@@ -193,7 +192,7 @@ export default function CampaignView() {
                     <div className="home-actions campaign-view__actions">
                         <Link to={`/campaigns/${campaignID}/characters/new`} className="setting-button">Create Character</Link>
                     </div>
-                </section>
+                </PageSection>
             )}
 
             {/* Only the GM or admin can add maps, while players see the public ones. */}

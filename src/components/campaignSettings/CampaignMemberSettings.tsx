@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useRevalidator } from "react-router";
 
 import { removeMember, type CampaignMember } from "../../api/campaigns";
+import { PageSection } from "../PageSection";
 import TypeToConfirmDialog from "../TypeToConfirmDialog";
 import "./CampaignSettings.css";
 import { useReadOnly } from "./ReadOnly";
@@ -22,8 +23,7 @@ export function CampaignMemberSettings({ campaignId, members }: {
     const players = members?.filter(member => member.role === 'player').length ?? 0
 
     return (
-        <div className="setting-section">
-            <span className="setting-caption">Members</span>
+        <PageSection title="Members">
 
             {!members && <p className="setting-error">Could not load members.</p>}
 
@@ -67,6 +67,6 @@ export function CampaignMemberSettings({ campaignId, members }: {
                     </div>
                 </TypeToConfirmDialog>
             )}
-        </div>
+        </PageSection>
     )
 }

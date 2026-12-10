@@ -14,16 +14,14 @@ import './Sheet.css';
 // The change to show now, and the PATCH body that saves it.
 export type PlayChange = (next: Partial<PlayState>, patch: StatePatch) => void;
 
-interface PlayProps {
-  state: PlayState,
-  // True for the owner, admin or GM, while the party sees everything read-only.
-  canEdit: boolean,
-  onChange: PlayChange,
-}
-
 // A number input that saves on blur or Enter and reverts anything invalid or out of range.
 function NumberField({ label, value, min, max, className, onCommit }: {
-  label: string, value: number, min: number, max: number, className?: string, onCommit: (n: number) => void,
+  label: string,
+  value: number,
+  min: number,
+  max: number,
+  className?: string,
+  onCommit: (n: number) => void,
 }) {
   const [text, setText] = useState<string | null>(null);
   function commit() {
@@ -43,7 +41,11 @@ function NumberField({ label, value, min, max, className, onCommit }: {
 // A row of `total` boxes with the first `filled` ticked.
 // Clicking a box ticks up to it, or unticks it and those after if it was ticked.
 export function Pips({ label, total, filled, disabled, tone, onChange }: {
-  label: string, total: number, filled: number, disabled: boolean, tone?: 'danger' | 'good',
+  label: string,
+  total: number,
+  filled: number,
+  disabled: boolean,
+  tone?: 'danger' | 'good',
   onChange: (filled: number) => void,
 }) {
   return (
@@ -61,7 +63,10 @@ export function Pips({ label, total, filled, disabled, tone, onChange }: {
 // Heal and Damage buttons around an amount field, where Enter heals.
 // Damage comes off temporary hit points first, and healing stops at the maximum.
 function HealDamage({ currentHp, maxHp, tempHp, onChange }: {
-  currentHp: number, maxHp: number, tempHp: number, onChange: PlayChange,
+  currentHp: number,
+  maxHp: number,
+  tempHp: number,
+  onChange: PlayChange,
 }) {
   const [amount, setAmount] = useState('');
   const points = Math.floor(Number(amount));
@@ -95,7 +100,11 @@ function HealDamage({ currentHp, maxHp, tempHp, onChange }: {
 const NO_DEATH_SAVES: PlayState['deathSaves'] = { successes: 0, failures: 0 };
 
 // At 0 hit points: a skull beside failure and success ticks, in place of the numbers.
-function DeathSaves({ state, canEdit, onChange }: PlayProps) {
+function DeathSaves({ state, canEdit, onChange }: {
+  state: PlayState,
+  canEdit: boolean,
+  onChange: PlayChange,
+}) {
   const saves = state.deathSaves;
   const set = (deathSaves: PlayState['deathSaves']) => onChange({ deathSaves }, { deathSaves });
   return (
@@ -121,7 +130,12 @@ function DeathSaves({ state, canEdit, onChange }: PlayProps) {
 // Hit points with heal and damage controls, then current over max and temporary.
 // Current and temporary are editable, while the maximum is derived.
 // At 0 the numbers give way to death saves, which reset once hit points come back.
-export function HitPointsBox({ state, canEdit, onChange }: PlayProps) {
+export function HitPointsBox({ state, canEdit, onChange }: {
+  state: PlayState,
+  // True for the owner, admin or GM, while the party sees everything read-only.
+  canEdit: boolean,
+  onChange: PlayChange,
+}) {
   const { currentHp, maxHp } = state;
   if (currentHp == null || maxHp == null) {
     return (
@@ -184,7 +198,9 @@ function shown<T>(items: T[]): { visible: T[], more: number } {
 // A box split into resistances and immunities on the left and current conditions on the right.
 // A * marks a defense that needs an active feature, named on hover.
 // Each half shows a couple of items, and "+N more" or clicking the half opens the full list.
-function DefensesConditionsBoxBody({ state, canEdit, defenses, onOpenConditions, onOpenDefenses }: PlayProps & {
+function DefensesConditionsBoxBody({ state, canEdit, defenses, onOpenConditions, onOpenDefenses }: {
+  state: PlayState,
+  canEdit: boolean,
   defenses: SheetStats['defenses'] | null,
   // Open the Conditions / Defenses panels beside the sheet.
   onOpenConditions: () => void,
@@ -233,7 +249,10 @@ function DefensesConditionsBoxBody({ state, canEdit, defenses, onOpenConditions,
 // plain renders bare text for the sheet itself, where rules open in the side panel instead of on hover.
 export const DefensesConditionsBox = suspended(DefensesConditionsBoxBody);
 
-function DefenseRowBody({ row, plain = false }: { row: DefenseEntry, plain?: boolean }) {
+function DefenseRowBody({ row, plain = false }: {
+  row: DefenseEntry,
+  plain?: boolean,
+}) {
   const conditions = useCollection('conditions');
   const name = row.name.toLowerCase();
   const isCondition = [...conditions.values()].some(condition => condition.name.toLowerCase() === name);

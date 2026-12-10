@@ -14,16 +14,13 @@ function errorMessage(err: unknown): string {
   return (err as { response?: { data?: { error?: string } } }).response?.data?.error ?? 'Could not take the rest. Try again.';
 }
 
-interface RestDialogProps {
-  characterId: string,
-  state: PlayState,
-  onRested: (state: PlayState) => void,
-  onClose: () => void,
-}
-
 // The side panel frame shared by both rests, which stays open afterwards to show the result until Done.
 function RestDialog({ title, children, actions, result, error, onDismiss, downed }: {
-  title: string, children: ReactNode, actions: ReactNode, result: string | null, error: string | null,
+  title: string,
+  children: ReactNode,
+  actions: ReactNode,
+  result: string | null,
+  error: string | null,
   onDismiss: () => void,
   // At 0 Hit Points: the rules don't allow starting a rest.
   downed?: boolean,
@@ -51,7 +48,11 @@ const BENEFITS = '**Benefits of the Rest.**';
 
 // A rest rule's text exactly as the pack has it.
 // part splits the Long Rest rule at its benefits into intro and details, or shows the whole text when omitted.
-const RuleDescription = suspended(function RuleDescription({ id, part, className }: { id: string, part?: 'intro' | 'details', className?: string }) {
+const RuleDescription = suspended(function RuleDescription({ id, part, className }: {
+  id: string,
+  part?: 'intro' | 'details',
+  className?: string,
+}) {
   const entry = useEntry('rules', id);
   const text = entry?.description;
   if (!text) return <p className="muted">The rules text for this rest isn’t installed.</p>;
@@ -77,7 +78,10 @@ function useRest(characterId: string, onRested: (state: PlayState) => void) {
 }
 
 function Checkbox({ checked, disabled, onChange, children }: {
-  checked: boolean, disabled?: boolean, onChange: (checked: boolean) => void, children: ReactNode,
+  checked: boolean,
+  disabled?: boolean,
+  onChange: (checked: boolean) => void,
+  children: ReactNode,
 }) {
   return (
     <label className="rest-dialog__check">
@@ -88,8 +92,14 @@ function Checkbox({ checked, disabled, onChange, children }: {
 }
 
 // Short rest: pick the Hit Point Dice to spend (one box each), the server rolls them.
-export function ShortRestDialog({ characterId, state, onRested, onClose, className, hitDie, conModifier }: RestDialogProps & {
-  className: string | null, hitDie: number | null, conModifier: number,
+export function ShortRestDialog({ characterId, state, onRested, onClose, className, hitDie, conModifier }: {
+  characterId: string,
+  state: PlayState,
+  onRested: (state: PlayState) => void,
+  onClose: () => void,
+  className: string | null,
+  hitDie: number | null,
+  conModifier: number,
 }) {
   const { busy, error, result, setResult, rest } = useRest(characterId, onRested);
   const [resetMax, setResetMax] = useState(false);
@@ -167,7 +177,12 @@ export function ShortRestDialog({ characterId, state, onRested, onClose, classNa
 }
 
 // Long rest: everything back, Hit Point Dice under the rule picked.
-export function LongRestDialog({ characterId, state, onRested, onClose }: RestDialogProps) {
+export function LongRestDialog({ characterId, state, onRested, onClose }: {
+  characterId: string,
+  state: PlayState,
+  onRested: (state: PlayState) => void,
+  onClose: () => void,
+}) {
   const { busy, error, result, setResult, rest } = useRest(characterId, onRested);
   const [recovery, setRecovery] = useState<'all' | 'half'>('all');
   const [resetMax, setResetMax] = useState(false);

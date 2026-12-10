@@ -14,7 +14,11 @@ const ABILITY_LABELS: Record<string, string> = {
 // One labelled box placed at a named grid area of the sheet.
 // A defined title opens its rules in the side panel, looking up term when it differs from the title.
 export function SheetBox({ area, title, term, className, children }: {
-  area: string, title: string, term?: string, className?: string, children: ReactNode,
+  area: string,
+  title: string,
+  term?: string,
+  className?: string,
+  children: ReactNode,
 }) {
   return (
     <section className={`sheet-box sheet-box--${area}${className ? ` ${className}` : ''}`} aria-label={title}>
@@ -25,7 +29,12 @@ export function SheetBox({ area, title, term, className, children }: {
 }
 
 // A small box with one big number: proficiency, speed, initiative, armor class.
-export function StatBox({ area, title, value, note }: { area: string, title: string, value: string, note?: string }) {
+export function StatBox({ area, title, value, note }: {
+  area: string,
+  title: string,
+  value: string,
+  note?: string,
+}) {
   return (
     <SheetBox area={area} title={title} className="sheet-box--stat">
       <span className="sheet-stat-box__value" title={note}>{value}{note && <sup>*</sup>}</span>
