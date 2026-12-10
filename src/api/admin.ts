@@ -6,7 +6,6 @@ export interface DeletedAccount {
     username: string,
     displayName: string,
     deletedAt: string,
-    // Whole days until the snapshot is permanently deleted, at least 1.
     daysLeft: number,
     campaigns: string[],
     characterCount: number,

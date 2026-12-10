@@ -89,7 +89,7 @@ for (const dir of packDirs) {
 
     failed = true;
     printRow(collection, 'FAILED');
-    const paths = [...new Set(validate.errors.map((e) => `${e.instancePath || '/'}: ${e.message}`))].sort();
+    const paths = [...new Set(validate.errors.map((error) => `${error.instancePath || '/'}: ${error.message}`))].sort();
     for (const path of paths.slice(0, MAX_ERRORS_SHOWN)) console.log(`        ${path}`);
     if (paths.length > MAX_ERRORS_SHOWN) console.log(`        ... and ${paths.length - MAX_ERRORS_SHOWN} more`);
   }

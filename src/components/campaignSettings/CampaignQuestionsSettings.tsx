@@ -1,113 +1,114 @@
-import { useState } from "react";
-import { useParams } from "react-router";
+import { useEffect, useState } from "react";
+import { useFetcher } from "react-router";
 import { v4 as uuidv4 } from "uuid";
 
-import { MAX_QUESTIONS, QUESTION_PROMPT_MAX_LENGTH, updateCampaignQuestions } from "../../api/campaigns";
-import type { CampaignQuestion } from "../../datatypes/campaignDetails";
-import { SectionHeader, type SectionMode } from "./SectionHeader";
+import { MAX_QUESTIONS } from "../../api/campaigns";
+import type { Question } from "../../datatypes/generated/campaign-settings";
+import type { campaignSettingsQuestionsAction } from "../../loaders/campaignRoute";
+import { Glyph } from "../Glyph";
+import { PageSection } from "../PageSection";
+import { QuestionRow } from "./QuestionRow";
 import { useReadOnly } from "./ReadOnly";
 import "./CampaignSettings.css";
 
 // The GM's custom questions for the wizard's Details step.
 // Editing works on a copy that replaces the whole list on save.
-// A question keeps its id when reworded or moved, so players' answers stay attached.
-export function CampaignQuestionsSettings({ questions, onSaved }: {
-    questions: CampaignQuestion[];
-    onSaved: (questions: CampaignQuestion[]) => void;
-}) {
-    const { campaignID } = useParams();
-    const readOnly = useReadOnly()
-    const [mode, setMode] = useState<SectionMode>('view')
-    const [draft, setDraft] = useState<CampaignQuestion[]>([])
-    const [error, setError] = useState<string | null>(null)
-    const [saving, setSaving] = useState(false)
+export function CampaignQuestionsSettings({ questions }: { questions: Question[] }) {
+    const fetcher = useFetcher<typeof campaignSettingsQuestionsAction>();
+    const saving = fetcher.state !== 'idle';
+    const readOnly = useReadOnly();
+    const [editing, setEditing] = useState(false);
+    const [draft, setDraft] = useState<Question[]>([]);
+    const [showError, setShowError] = useState(false);
 
-    function changeMode(next: SectionMode) {
-        if (next === 'edit') {
-            setDraft(questions.map(q => ({ ...q })))
-            setError(null)
-        }
-        setMode(next)
+    const error = showError && fetcher.data && 'error' in fetcher.data ? fetcher.data.error : null;
+
+    // Close the editor once a save succeeds; the loader revalidates and passes the new questions.
+    useEffect(() => {
+        if (fetcher.state === 'idle' && fetcher.data && 'ok' in fetcher.data) setEditing(false);
+    }, [fetcher.state, fetcher.data]);
+
+    function startEditing() {
+        setDraft(questions.map(q => ({ ...q })));
+        setShowError(false);
+        setEditing(true);
     }
 
-    const change = (index: number, patch: Partial<CampaignQuestion>) =>
-        setDraft(list => list.map((q, i) => (i === index ? { ...q, ...patch } : q)))
-    const remove = (index: number) => setDraft(list => list.filter((_, i) => i !== index))
+    const change = (index: number, patch: Partial<Question>) => {
+        setShowError(false);
+        setDraft(list => list.map((q, i) => (i === index ? { ...q, ...patch } : q)));
+    };
+    const remove = (index: number) => {
+        setShowError(false);
+        setDraft(list => list.filter((_, i) => i !== index));
+    };
     const move = (index: number, by: number) => setDraft(list => {
-        const next = [...list]
-        const [question] = next.splice(index, 1)
-        next.splice(index + by, 0, question)
-        return next
-    })
-    const add = () => setDraft(list => [...list, { id: uuidv4(), prompt: '', required: false }])
+        const next = [...list];
+        const [question] = next.splice(index, 1);
+        next.splice(index + by, 0, question);
+        return next;
+    });
+    const add = () => {
+        setShowError(false);
+        setDraft(list => [...list, { id: uuidv4(), prompt: '', required: false }]);
+    };
 
-    const blank = draft.some(q => !q.prompt.trim())
-
-    function handleSave() {
-        const cleaned = draft.map(q => ({ ...q, prompt: q.prompt.trim() }))
-        setSaving(true)
-        updateCampaignQuestions(campaignID as string, cleaned)
-            .then(() => {
-                onSaved(cleaned)
-                setMode('view')
-            })
-            .catch(err => setError(err.response?.data?.error ?? 'Could not save the questions.'))
-            .finally(() => setSaving(false))
-    }
-
-    return (
-        <div className="setting-section custom-questions">
-            <SectionHeader caption="Custom Questions" mode={mode} onModeChange={changeMode}/>
-            {mode === 'view' || readOnly ? (
-                questions.length === 0 ? (
-                    <p className="muted">No custom questions. Players see only the usual details.</p>
+    if (!editing || readOnly) {
+        return (
+            <PageSection className="custom-questions">
+                <div className="campaign-description__header">
+                    <span className="setting-caption">Custom Questions</span>
+                    {!readOnly && (
+                        <button type="button" className="icon-button" aria-label="Edit custom questions" onClick={startEditing}>
+                            <Glyph name="pen" size={14} />
+                        </button>
+                    )}
+                </div>
+                {questions.length === 0 ? (
+                    <p className="muted">No custom questions.</p>
                 ) : (
                     <ol className="custom-questions__list">
-                        {questions.map(q => (
-                            <li key={q.id}>
-                                {q.prompt}
-                                <span className="setting-hint">{q.required ? 'Required' : 'Optional'}</span>
+                        {questions.map(question => (
+                            <li key={question.id}>
+                                {question.prompt}
+                                <span className="setting-hint">{question.required ? 'Required' : 'Optional'}</span>
                             </li>
                         ))}
                     </ol>
-                )
-            ) : (
-                <>
-                    <p className="setting-hint">Asked on the Details step, under the character’s name.</p>
-                    {draft.map((q, i) => (
-                        <div key={q.id} className="custom-questions__row">
-                            <input
-                                className="campaign-name__input"
-                                aria-label={`Question ${i + 1}`}
-                                placeholder="What do you want to ask?"
-                                value={q.prompt}
-                                maxLength={QUESTION_PROMPT_MAX_LENGTH}
-                                autoFocus={i === draft.length - 1 && !q.prompt}
-                                onChange={e => change(i, { prompt: e.target.value })}
-                            />
-                            <label className="custom-questions__required">
-                                <input type="checkbox" checked={q.required} onChange={e => change(i, { required: e.target.checked })}/>
-                                Required
-                            </label>
-                            <button type="button" className="icon-button" aria-label="Move up" disabled={i === 0} onClick={() => move(i, -1)}>↑</button>
-                            <button type="button" className="icon-button" aria-label="Move down" disabled={i === draft.length - 1} onClick={() => move(i, 1)}>↓</button>
-                            <button type="button" className="icon-button" aria-label="Remove question" onClick={() => remove(i)}>×</button>
-                        </div>
-                    ))}
-                    <div className="campaign-description__actions">
-                        {error && <p className="campaign-name__error">{error}</p>}
-                        {blank && <p className="campaign-name__error">Every question needs a prompt.</p>}
-                        <button type="button" className="setting-button setting-button--quiet"
-                            disabled={draft.length >= MAX_QUESTIONS} onClick={add}>
-                            Add Question
-                        </button>
-                        <button type="button" className="setting-button setting-button--quiet" onClick={() => setMode('view')}>
-                            Cancel
-                        </button>
-                        <button type="button" className="setting-button" disabled={saving || blank} onClick={handleSave}>Save</button>
-                    </div>
-                </>
-            )}
-        </div>
-    )
+                )}
+            </PageSection>
+        );
+    }
+
+    return (
+        <PageSection title="Custom Questions" className="custom-questions">
+            <fetcher.Form method="post" action="questions" onSubmit={() => setShowError(true)}>
+                <input type="hidden" name="questions" value={JSON.stringify(draft)} />
+                {draft.map((question, i) => (
+                    <QuestionRow
+                        key={question.id}
+                        question={question}
+                        index={i}
+                        total={draft.length}
+                        disabled={saving}
+                        onChange={patch => change(i, patch)}
+                        onMove={by => move(i, by)}
+                        onRemove={() => remove(i)}
+                    />
+                ))}
+                <div className="campaign-description__actions">
+                    {error && <p className="campaign-name__error">{error}</p>}
+                    <button type="button" className="setting-button setting-button--quiet" disabled={saving || draft.length >= MAX_QUESTIONS} onClick={add}>
+                        Add Question
+                    </button>
+                    <button type="button" className="setting-button setting-button--quiet" disabled={saving} onClick={() => setEditing(false)}>
+                        Cancel
+                    </button>
+                    <button type="submit" className="setting-button" disabled={saving}>
+                        {saving ? 'Saving…' : 'Save'}
+                    </button>
+                </div>
+            </fetcher.Form>
+        </PageSection>
+    );
 }

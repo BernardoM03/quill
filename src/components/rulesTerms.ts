@@ -40,7 +40,7 @@ type Pattern = [kind: string, source: RegExp];
 
 const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 // Longer names first, so "Hit Point Dice" wins over "Hit Points".
-const longestFirst = (names: string[]) => [...names].sort((a, b) => b.length - a.length);
+const longestFirst = (names: string[]) => [...names].sort((first, second) => second.length - first.length);
 
 // Multi-word names match anywhere, but one-word names (Light, Shield) only before a noun like "cantrip" or after "cast ".
 // Only the name itself is matched, so it is what gets highlighted.

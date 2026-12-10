@@ -2,31 +2,37 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 import './DeleteCampaignDialog.css'
 
-// A modal whose danger button stays disabled until the user types `phrase` exactly.
-// If onConfirm rejects, its server message shows in the dialog.
-export default function TypeToConfirmDialog({ title, phrase, confirmLabel, busyLabel, onConfirm, onClose, children }: {
+export default function TypeToConfirmDialog({ title, phrase, confirmLabel, busyLabel, onConfirm, onClose, children, ...controlled }: {
   title: string
   phrase: string
   confirmLabel: string
   busyLabel: string
   onConfirm: () => Promise<unknown>
   onClose: () => void
-  // Shown above the input: what will happen, and anything to do first.
   children?: ReactNode
+  busy?: boolean
+  error?: string | null
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const [typed, setTyped] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [ownBusy, setBusy] = useState(false)
+  const [ownError, setError] = useState<string | null>(null)
+  const isControlled = controlled.busy !== undefined
+  const busy = isControlled ? controlled.busy! : ownBusy
+  const error = isControlled ? controlled.error ?? null : ownError
   const matches = typed.trim() === phrase
 
   useEffect(() => {
     dialogRef.current?.showModal()
   }, [])
 
-  function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
-    e.preventDefault()
+  function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
+    event.preventDefault()
     if (!matches || busy) return
+    if (isControlled) {
+      onConfirm()
+      return
+    }
 
     setBusy(true)
     onConfirm().catch((err) => {
@@ -48,7 +54,7 @@ export default function TypeToConfirmDialog({ title, phrase, confirmLabel, busyL
             autoFocus
             autoComplete="off"
             spellCheck={false}
-            onChange={e => setTyped(e.target.value)}
+            onChange={event => setTyped(event.target.value)}
           />
         </label>
         {error && <p className="delete-dialog__error">{error}</p>}

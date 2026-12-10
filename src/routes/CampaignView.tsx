@@ -11,6 +11,7 @@ import CharacterChangeLog from "../components/CharacterChangeLog";
 import ScrollRequests from "../components/ScrollRequests";
 import { CampaignMaps } from "../components/maps/CampaignMaps";
 import { CharacterPortrait } from "../components/portrait/CharacterPortrait";
+import { PageSection } from "../components/PageSection";
 import "../components/campaignSettings/CampaignSettings.css";
 import "./CampaignView.css";
 
@@ -21,12 +22,12 @@ const VISIBILITY_NOTES = {
 } as const;
 
 // Species · Class · Level, leaving out what isn't known.
-function describe(c: { species: string | null, className: string | null, level?: number }): string {
-    return [c.species, c.className, c.level !== undefined ? `Level ${c.level}` : null].filter(Boolean).join(' · ')
+function describe(character: { species: string | null, className: string | null, level?: number }): string {
+    return [character.species, character.className, character.level !== undefined ? `Level ${character.level}` : null].filter(Boolean).join(' · ')
 }
 
-function hitPoints(c: PartyCharacter): string | null {
-    const { current, max, temp } = c.hitPoints
+function hitPoints(character: PartyCharacter): string | null {
+    const { current, max, temp } = character.hitPoints
     if (current === null) return null
     return `HP ${current}${max !== null ? ` / ${max}` : ''}${temp ? ` (+${temp} temp)` : ''}`
 }
@@ -86,9 +87,9 @@ export default function CampaignView() {
         )
     }
 
-    const mine = new Set(party?.myCharacters.map(c => c.id))
+    const mine = new Set(party?.myCharacters.map(character => character.id))
     // A GM without an active character is left out of the party, while players always appear.
-    const members = party?.members.filter(m => m.character || m.role === 'player') ?? []
+    const members = party?.members.filter(member => member.character || member.role === 'player') ?? []
     const isPlayer = campaign.role === 'player'
 
     return (
@@ -102,8 +103,7 @@ export default function CampaignView() {
             {campaignID && <ScrollRequests campaignId={campaignID} />}
             {campaignID && <CharacterChangeLog campaignId={campaignID} />}
 
-            <section className="setting-section">
-                <span className="setting-caption">The Party</span>
+            <PageSection title="The Party">
                 {isPlayer && party && VISIBILITY_NOTES[party.visibility] && (
                     <p className="muted party__note">{VISIBILITY_NOTES[party.visibility]}</p>
                 )}
@@ -147,42 +147,41 @@ export default function CampaignView() {
                         })}
                     </ul>
                 )}
-            </section>
+            </PageSection>
 
             {/* Characters belong to memberships, so a non-member admin can't create one. */}
             {campaign.role !== 'admin' && (
-                <section className="setting-section">
-                    <span className="setting-caption">My Characters</span>
+                <PageSection title="My Characters">
                     {party && party.myCharacters.length === 0 && (
                         <p className="muted">You don’t have a character here yet.</p>
                     )}
                     {party && party.myCharacters.length > 0 && (
                         <ul className="character-list">
-                            {party.myCharacters.map(c => (
-                                <li key={c.id} className="character-row">
-                                    <CharacterPortrait characterId={c.id} name={c.name} version={c.portraitVersion} size={40} />
+                            {party.myCharacters.map(character => (
+                                <li key={character.id} className="character-row">
+                                    <CharacterPortrait characterId={character.id} name={character.name} version={character.portraitVersion} size={40} />
                                     <div className="character-row__info">
-                                        <Link to={`/characters/${c.id}`} className="character-row__name">{c.name}</Link>
+                                        <Link to={`/characters/${character.id}`} className="character-row__name">{character.name}</Link>
                                     </div>
-                                    {c.status === 'pending' && <span className="character-row__badge">Awaiting approval</span>}
-                                    {c.status === 'draft' && (
-                                        <Link to={`/characters/${c.id}`} className="character-row__badge character-row__badge--warning">Not submitted</Link>
+                                    {character.status === 'pending' && <span className="character-row__badge">Awaiting approval</span>}
+                                    {character.status === 'draft' && (
+                                        <Link to={`/characters/${character.id}`} className="character-row__badge character-row__badge--warning">Not submitted</Link>
                                     )}
-                                    {c.status === 'rejected' && (
-                                        <Link to={`/characters/${c.id}`} className="character-row__badge character-row__badge--warning">Sent back</Link>
+                                    {character.status === 'rejected' && (
+                                        <Link to={`/characters/${character.id}`} className="character-row__badge character-row__badge--warning">Sent back</Link>
                                     )}
-                                    {c.isActive && <span className="character-row__badge">Active</span>}
-                                    {c.status === 'approved' && !c.isActive && c.swapRequested && <>
+                                    {character.isActive && <span className="character-row__badge">Active</span>}
+                                    {character.status === 'approved' && !character.isActive && character.swapRequested && <>
                                         <span className="character-row__badge">Swap requested</span>
                                         <button type="button" className="setting-button setting-button--quiet"
-                                            disabled={activating !== null} onClick={() => handleCancelSwap(c.id)}>
-                                            {activating === c.id ? 'Cancelling…' : 'Cancel Request'}
+                                            disabled={activating !== null} onClick={() => handleCancelSwap(character.id)}>
+                                            {activating === character.id ? 'Cancelling…' : 'Cancel Request'}
                                         </button>
                                     </>}
-                                    {c.status === 'approved' && !c.isActive && !c.swapRequested && (
+                                    {character.status === 'approved' && !character.isActive && !character.swapRequested && (
                                         <button type="button" className="setting-button setting-button--quiet"
-                                            disabled={activating !== null} onClick={() => handleActivate(c.id)}>
-                                            {activating === c.id ? 'Activating…' : 'Activate'}
+                                            disabled={activating !== null} onClick={() => handleActivate(character.id)}>
+                                            {activating === character.id ? 'Activating…' : 'Activate'}
                                         </button>
                                     )}
                                 </li>
@@ -193,7 +192,7 @@ export default function CampaignView() {
                     <div className="home-actions campaign-view__actions">
                         <Link to={`/campaigns/${campaignID}/characters/new`} className="setting-button">Create Character</Link>
                     </div>
-                </section>
+                </PageSection>
             )}
 
             {/* Only the GM or admin can add maps, while players see the public ones. */}

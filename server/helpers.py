@@ -4,6 +4,8 @@ import uuid
 from flask import g, jsonify, request, session
 
 NAME_MAX_LENGTH = 64
+# Character names (and a disguise's name) are shorter, so they fit the sheet header on one line.
+CHARACTER_NAME_MAX_LENGTH = 32
 CONTROL_CHARACTERS = re.compile(r'[\x00-\x1f\x7f]')
 
 # SQLite expression for the current UTC time in ISO 8601 with milliseconds.
@@ -18,16 +20,16 @@ def revalidated_json(data):
     return response.make_conditional(request)
 
 # Collapses whitespace and returns the name, or None if it is empty, too long or has control characters.
-def clean_name(raw):
+def clean_name(raw, max_length=NAME_MAX_LENGTH):
     if not isinstance(raw, str):
         return None
     name = ' '.join(raw.split())
-    if not 1 <= len(name) <= NAME_MAX_LENGTH or CONTROL_CHARACTERS.search(name):
+    if not 1 <= len(name) <= max_length or CONTROL_CHARACTERS.search(name):
         return None
     return name
 
-# The value if it is a UUID in canonical lowercase hyphenated form, else None.
-def canonical_uuid(value):
+# returned the UUID in lowercase hyphenated form, else upon error returns None.
+def clean_uuid(value):
     try:
         parsed = str(uuid.UUID(value))
     except (ValueError, TypeError, AttributeError):

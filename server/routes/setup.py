@@ -18,7 +18,6 @@ from server.routes.auth import PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH, USERNAM
 
 bp = Blueprint('setup', __name__)
 
-# Held in memory only, so a restart prints a fresh link.
 _setup_token_hash = None
 
 class SetupError(Exception):
@@ -29,31 +28,8 @@ def _hash(token):
 
 def setup_needed(conn):
     return conn.execute(
-        'SELECT 1 FROM users WHERE is_admin = 1 AND password_hash IS NOT NULL AND deleted_at IS NULL'
+        'SELECT 1 FROM users WHERE is_admin = 1 AND deleted_at IS NULL'
     ).fetchone() is None
-
-# Saves the admin and returns its id, or raises SetupError.
-# A passwordless admin (from older setups or imports) is taken over so it keeps its campaigns.
-def save_admin(conn, username, display_name, password_hash):
-    existing = conn.execute('SELECT id FROM users WHERE username = ?', (username,)).fetchone()
-    passwordless_admin = conn.execute(
-        'SELECT id FROM users WHERE is_admin = 1 AND password_hash IS NULL AND deleted_at IS NULL '
-        'ORDER BY created_at LIMIT 1'
-    ).fetchone()
-    if existing and (passwordless_admin is None or existing['id'] != passwordless_admin['id']):
-        raise SetupError('That username is taken.')
-    if passwordless_admin:
-        conn.execute(
-            'UPDATE users SET username = ?, display_name = ?, password_hash = ? WHERE id = ?',
-            (username, display_name, password_hash, passwordless_admin['id']),
-        )
-        return passwordless_admin['id']
-    admin_id = str(uuid.uuid4())
-    conn.execute(
-        'INSERT INTO users (id, username, display_name, password_hash, is_admin) VALUES (?, ?, ?, ?, 1)',
-        (admin_id, username, display_name, password_hash),
-    )
-    return admin_id
 
 def credentials_problem(username, password):
     if not isinstance(username, str) or not re.fullmatch(USERNAME_PATTERN, username):
@@ -116,15 +92,18 @@ def _token_matches(token):
 def complete_setup():
     global _setup_token_hash
     content = json_body()
+    
     if content is None:
         return error('Body must be a JSON object.', 400)
     if not _token_matches(content.get('token')):
         return error('This setup link is not valid. Use the newest link from the server output.', 403)
+    
     username = content.get('username')
     password = content.get('password')
     problem = credentials_problem(username, password)
     if problem:
         return error(problem, 400)
+    
     display_name = clean_name(content.get('displayName') or username)
     if display_name is None:
         return error(f'Display name must be 1-{NAME_MAX_LENGTH} characters.', 400)
@@ -137,8 +116,19 @@ def complete_setup():
                 return error('Quill is already set up.', 409)
             try:
                 admin_id = save_admin(conn, username, display_name, password_hash)
-            except SetupError as e:
-                return error(str(e), 409)
+            except SetupError as err:
+                return error(str(err), 409)
     _setup_token_hash = None
     sign_in(admin_id)
     return jsonify({'id': admin_id, 'username': username, 'displayName': display_name}), 201
+
+# Saves a new admin and returns its id, or raises SetupError if the username is taken.
+def save_admin(conn, username, display_name, password_hash):
+    if conn.execute('SELECT 1 FROM users WHERE username = ?', (username,)).fetchone():
+        raise SetupError('That username is taken.')
+    admin_id = str(uuid.uuid4())
+    conn.execute(
+        'INSERT INTO users (id, username, display_name, password_hash, is_admin) VALUES (?, ?, ?, ?, 1)',
+        (admin_id, username, display_name, password_hash),
+    )
+    return admin_id

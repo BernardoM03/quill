@@ -26,6 +26,54 @@ packs/srd-5.2/  --  CC-BY-4.0
   from prose into structured JSON, re-encoded as machine-readable effect data,
   and annotated with abridged summaries not present in the original.
 
+Libre Caslon Text (bundled via @fontsource/libre-caslon-text)  --  OFL-1.1
+
+  Copyright 2012 The Libre Caslon Project Authors. Licensed under the SIL Open
+  Font License, Version 1.1, available at https://openfontlicense.org.
+
+Icons in src/components/Glyph.tsx, via SVG Repo (https://www.svgrepo.com)
+
+  anvil   game-icons.net -- CC BY 3.0
+          https://www.svgrepo.com/svg/320332/anvil
+          https://creativecommons.org/licenses/by/3.0/
+  flag    Noah Jacobus (Chunk icons) -- public domain
+          https://www.svgrepo.com/svg/535399/flag
+  person  blivesta (Flexicon) -- MIT
+          https://www.svgrepo.com/svg/506667/person
+          https://github.com/blivesta/flexicon
+  scroll  Shannon E. Thomas (Lines and Angles) -- CC BY
+          https://www.svgrepo.com/svg/414461/scroll
+  trash   Giovana (Iconship Interface Icons) -- CC BY; framed tighter (viewBox only)
+          https://www.svgrepo.com/svg/521251/trash-1
+  pen     Minimalistic Linear Icons -- SVG Repo License (no credit required)
+          https://www.svgrepo.com/svg/545204/pen
+  sword   32pixels (Zest Icons) -- MIT
+          https://www.svgrepo.com/svg/510250/sword
+          https://github.com/32pixelsCo/zest-icons
+
+  The person and sword icons are used under the MIT License:
+
+    Copyright (c) blivesta (Flexicon)
+    Copyright (c) 2019-2021 32pixels, LLC. (Zest Icons)
+
+    Permission is hereby granted, free of charge, to any person obtaining a copy
+    of this software and associated documentation files (the "Software"), to
+    deal in the Software without restriction, including without limitation the
+    rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
+    sell copies of the Software, and to permit persons to whom the Software is
+    furnished to do so, subject to the following conditions:
+
+    The above copyright notice and this permission notice shall be included in
+    all copies or substantial portions of the Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+    AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+    FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
+    IN THE SOFTWARE.
+
 --------------------------------------------------------------------------------
 Trademarks
 --------------------------------------------------------------------------------

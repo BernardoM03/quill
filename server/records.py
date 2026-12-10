@@ -35,12 +35,12 @@ _VALIDATORS = _build_validators(SCHEMAS)
 
 # Every schema violation as "path: message", deepest paths first; empty when the record fits.
 def record_problems(name, data):
-    def sort_key(e):
-        return -len(e.absolute_path), [str(p) for p in e.absolute_path]
+    def sort_key(error):
+        return -len(error.absolute_path), [str(p) for p in error.absolute_path]
 
     return [
-        f"{'.'.join(str(p) for p in e.absolute_path) or '(record)'}: {e.message}"
-        for e in sorted(_VALIDATORS[name].iter_errors(data), key=sort_key)
+        f"{'.'.join(str(p) for p in error.absolute_path) or '(record)'}: {error.message}"
+        for error in sorted(_VALIDATORS[name].iter_errors(data), key=sort_key)
     ]
 
 # A $defs entry of a record schema, e.g. definition('common', 'details').

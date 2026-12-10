@@ -59,7 +59,7 @@ export function AbilitiesStep({ rules, level, hitDie, fields, rolls, canReroll, 
   // The fixed set of scores to assign, or null when any score is allowed.
   const pool = method === 'standardArray' ? rules.standardArray
     : method === 'sharedManual' ? rules.sharedScores
-    : method === 'roll' ? rolls?.map(r => r.total) ?? null
+    : method === 'roll' ? rolls?.map(entry => entry.total) ?? null
     : null;
 
   // The pool values still free for one ability, after removing those other abilities already use.
@@ -111,12 +111,12 @@ export function AbilitiesStep({ rules, level, hitDie, fields, rolls, canReroll, 
       return (
         <input className="ability-box__input" type="number" aria-label={name}
           min={rules.manualRange.min} max={rules.manualRange.max} value={value ?? ''}
-          onChange={e => setScore(code, e.target.value === '' ? undefined : Number(e.target.value))} />
+          onChange={event => setScore(code, event.target.value === '' ? undefined : Number(event.target.value))} />
       );
     }
     return (
       <select className="rules-select ability-box__select" aria-label={name} value={value ?? ''}
-        disabled={!pool} onChange={e => setScore(code, e.target.value === '' ? undefined : Number(e.target.value))}>
+        disabled={!pool} onChange={event => setScore(code, event.target.value === '' ? undefined : Number(event.target.value))}>
         <option value="">—</option>
         {remaining(code).map(n => <option key={n} value={n}>{n}</option>)}
       </select>
@@ -151,8 +151,8 @@ export function AbilitiesStep({ rules, level, hitDie, fields, rolls, canReroll, 
           <div className="ability-rolls">
             {rolls ? (
               <span className="setting-hint">
-                Your rolls: {rolls.map((r, i) => (
-                  <span key={i} className="ability-roll" title={`Dice: ${r.dice.join(', ')}`}>{r.total}</span>
+                Your rolls: {rolls.map((entry, i) => (
+                  <span key={i} className="ability-roll" title={`Dice: ${entry.dice.join(', ')}`}>{entry.total}</span>
                 ))}
               </span>
             ) : <span className="setting-hint">You roll once{canReroll ? '' : ' — the result stays with this character'}.</span>}
@@ -212,7 +212,7 @@ export function AbilitiesStep({ rules, level, hitDie, fields, rolls, canReroll, 
                     <span className="setting-hint">Level {i + 2}</span>
                     <input className="ability-box__input" type="number" min={1} max={hitDie}
                       value={hpRolls[i] || ''} aria-label={`Hit die roll at level ${i + 2}`}
-                      onChange={e => setHpRoll(i, e.target.value === '' ? undefined : Number(e.target.value))} />
+                      onChange={event => setHpRoll(i, event.target.value === '' ? undefined : Number(event.target.value))} />
                   </label>
                 ))}
                 <button type="button" className="setting-button setting-button--quiet"
@@ -228,7 +228,7 @@ export function AbilitiesStep({ rules, level, hitDie, fields, rolls, canReroll, 
               <strong>{hitPoints.max}</strong> hit points
               <span className="setting-hint">
                 {' '}— {hitPoints.perLevel.join(' + ')} (Constitution {signed(hitPoints.conModifier)} per level)
-                {hitPoints.bonuses.map(b => ` + ${b.amount} ${b.name}`).join('')}
+                {hitPoints.bonuses.map(bonus => ` + ${bonus.amount} ${bonus.name}`).join('')}
               </span>
             </p>
           ) : <p className="muted">Set your Constitution{hp === 'manual' && level > 1 ? ' and hit die rolls' : ''} to see your hit points.</p>}

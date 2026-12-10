@@ -16,7 +16,7 @@ export function SpeciesStep({ options, selected, choices, taken, onSelect, onCho
   if (options.length === 0) {
     return <p className="muted">This campaign doesn’t allow any species yet. Make fun of your GM for being dumb as fuh.</p>;
   }
-  const species = selected ? options.find(s => s.id === selected) : options[0];
+  const species = selected ? options.find(option => option.id === selected) : options[0];
   if (!species) {
     return (
       <PickCarousel caption="Species" items={options} selected={selected ?? ''} onSelect={onSelect}>

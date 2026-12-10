@@ -14,7 +14,10 @@ function errorMessage(err: unknown, fallback: string): string {
 // The GM's queues of characters awaiting approval and of requested character swaps.
 // Renders nothing for anyone else, or while both are empty.
 // onSwapReviewed lets the page reload the party once a swap changes who is active.
-export default function PendingCharacters({ campaignId, onSwapReviewed }: { campaignId: string, onSwapReviewed?: () => void }) {
+export default function PendingCharacters({ campaignId, onSwapReviewed }: {
+    campaignId: string,
+    onSwapReviewed?: () => void,
+}) {
     const [pending, setPending] = useState<PendingCharacter[] | null>(null)
     const [swaps, setSwaps] = useState<PendingSwap[] | null>(null)
     // The character whose reject form is open.
@@ -33,7 +36,7 @@ export default function PendingCharacters({ campaignId, onSwapReviewed }: { camp
         setError(null)
         reviewSwap(id, decision)
             .then(() => {
-                setSwaps(list => list && list.filter(s => s.id !== id))
+                setSwaps(list => list && list.filter(swap => swap.id !== id))
                 onSwapReviewed?.()
             })
             .catch(err => setError(errorMessage(err, 'Could not save the decision.')))
@@ -45,7 +48,7 @@ export default function PendingCharacters({ campaignId, onSwapReviewed }: { camp
         setError(null)
         reviewCharacter(id, decision, decision === 'reject' ? reason : undefined)
             .then(() => {
-                setPending(list => list && list.filter(c => c.id !== id))
+                setPending(list => list && list.filter(character => character.id !== id))
                 setRejecting(null)
                 setReason('')
             })
@@ -62,24 +65,24 @@ export default function PendingCharacters({ campaignId, onSwapReviewed }: { camp
             {hasSwaps && <>
                 <span className="setting-caption">Waiting to Swap In ({swaps.length})</span>
                 <ul className="character-list">
-                    {swaps.map(s => (
-                        <li key={s.id} className="pending-character">
+                    {swaps.map(swap => (
+                        <li key={swap.id} className="pending-character">
                             <div className="character-row">
-                                <CharacterPortrait characterId={s.id} name={s.name} version={s.portraitVersion} size={40} />
+                                <CharacterPortrait characterId={swap.id} name={swap.name} version={swap.portraitVersion} size={40} />
                                 <div className="character-row__info">
-                                    <Link to={`/characters/${s.id}`} className="character-row__name">{s.name}</Link>
+                                    <Link to={`/characters/${swap.id}`} className="character-row__name">{swap.name}</Link>
                                     <span className="character-row__campaign">
-                                        {s.ownerName}{s.replacesName ? ` · replacing ${s.replacesName}` : ''}
-                                        {' '}· asked {new Date(s.requestedAt).toLocaleDateString()}
+                                        {swap.ownerName}{swap.replacesName ? ` · replacing ${swap.replacesName}` : ''}
+                                        {' '}· asked {new Date(swap.requestedAt).toLocaleDateString()}
                                     </span>
                                 </div>
                                 <div className="pending-character__actions">
-                                    <button type="button" className="setting-button" disabled={busy === s.id}
-                                        onClick={() => decideSwap(s.id, 'approve')}>
+                                    <button type="button" className="setting-button" disabled={busy === swap.id}
+                                        onClick={() => decideSwap(swap.id, 'approve')}>
                                         Approve
                                     </button>
-                                    <button type="button" className="setting-button setting-button--quiet" disabled={busy === s.id}
-                                        onClick={() => decideSwap(s.id, 'reject')}>
+                                    <button type="button" className="setting-button setting-button--quiet" disabled={busy === swap.id}
+                                        onClick={() => decideSwap(swap.id, 'reject')}>
                                         Reject
                                     </button>
                                 </div>
@@ -91,37 +94,37 @@ export default function PendingCharacters({ campaignId, onSwapReviewed }: { camp
             {hasPending && <>
                 <span className="setting-caption">Waiting for Approval ({pending.length})</span>
                 <ul className="character-list">
-                    {pending.map(c => (
-                        <li key={c.id} className="pending-character">
+                    {pending.map(character => (
+                        <li key={character.id} className="pending-character">
                             <div className="character-row">
-                                <CharacterPortrait characterId={c.id} name={c.name} version={c.portraitVersion} size={40} />
+                                <CharacterPortrait characterId={character.id} name={character.name} version={character.portraitVersion} size={40} />
                                 <div className="character-row__info">
-                                    <Link to={`/characters/${c.id}`} className="character-row__name">{c.name}</Link>
+                                    <Link to={`/characters/${character.id}`} className="character-row__name">{character.name}</Link>
                                     <span className="character-row__campaign">
-                                        {c.ownerName} · submitted {new Date(c.submittedAt).toLocaleDateString()}
+                                        {character.ownerName} · submitted {new Date(character.submittedAt).toLocaleDateString()}
                                     </span>
                                 </div>
                                 <div className="pending-character__actions">
-                                    <button type="button" className="setting-button" disabled={busy === c.id}
-                                        onClick={() => review(c.id, 'approve')}>
+                                    <button type="button" className="setting-button" disabled={busy === character.id}
+                                        onClick={() => review(character.id, 'approve')}>
                                         Approve
                                     </button>
-                                    <button type="button" className="setting-button setting-button--quiet" disabled={busy === c.id}
-                                        onClick={() => { setRejecting(rejecting === c.id ? null : c.id); setReason(''); setError(null) }}>
+                                    <button type="button" className="setting-button setting-button--quiet" disabled={busy === character.id}
+                                        onClick={() => { setRejecting(rejecting === character.id ? null : character.id); setReason(''); setError(null) }}>
                                         Reject…
                                     </button>
                                 </div>
                             </div>
-                            {rejecting === c.id && (
+                            {rejecting === character.id && (
                                 <div className="pending-character__reject">
-                                    <label className="setting-hint" htmlFor={`reject-${c.id}`}>
+                                    <label className="setting-hint" htmlFor={`reject-${character.id}`}>
                                         Reason (optional): shown to the player so they know what to change.
                                     </label>
-                                    <textarea id={`reject-${c.id}`} rows={3} maxLength={1000} value={reason}
-                                        onChange={e => setReason(e.target.value)} />
-                                    <button type="button" className="setting-button setting-button--danger" disabled={busy === c.id}
-                                        onClick={() => review(c.id, 'reject')}>
-                                        {busy === c.id ? 'Rejecting…' : 'Reject Character'}
+                                    <textarea id={`reject-${character.id}`} rows={3} maxLength={1000} value={reason}
+                                        onChange={event => setReason(event.target.value)} />
+                                    <button type="button" className="setting-button setting-button--danger" disabled={busy === character.id}
+                                        onClick={() => review(character.id, 'reject')}>
+                                        {busy === character.id ? 'Rejecting…' : 'Reject Character'}
                                     </button>
                                 </div>
                             )}

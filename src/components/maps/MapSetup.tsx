@@ -109,11 +109,11 @@ export function MapSetup({ campaignId, map, update, onDeleted }: {
         <label className="map-field map-setup__name">
           Name
           <input className="map-input" value={name} maxLength={MAP_NAME_MAX_LENGTH}
-            onChange={e => setName(e.target.value)} onBlur={saveName} />
+            onChange={event => setName(event.target.value)} onBlur={saveName} />
         </label>
         <label className="map-field">
           Unit
-          <select className="map-input" value={unit} onChange={e => handleUnit(e.target.value as MapUnit)}>
+          <select className="map-input" value={unit} onChange={event => handleUnit(event.target.value as MapUnit)}>
             <option value="mi">Miles</option>
             <option value="km">Kilometres</option>
           </select>
@@ -121,16 +121,16 @@ export function MapSetup({ campaignId, map, update, onDeleted }: {
         <label className="map-field">
           Hex size ({unit})
           <input className="map-input map-input--number" type="number" min={1} max={MAX_HEX_SIZE} step={1} value={hexSize}
-            onChange={e => rescale(unit, e.target.value, mapWidth)} />
+            onChange={event => rescale(unit, event.target.value, mapWidth)} />
         </label>
         <label className="map-field">
           Map width ({unit})
           <input className="map-input map-input--number" type="number" min={1} max={MAX_MAP_WIDTH} step={1} value={mapWidth}
-            onChange={e => rescale(unit, hexSize, e.target.value)} />
+            onChange={event => rescale(unit, hexSize, event.target.value)} />
         </label>
         <label className="map-opacity">
           Your drawing
-          <input type="range" min={0} max={1} step={0.05} value={opacity} onChange={e => setOpacity(Number(e.target.value))} />
+          <input type="range" min={0} max={1} step={0.05} value={opacity} onChange={event => setOpacity(Number(event.target.value))} />
         </label>
       </div>
       <p className="map-readout">

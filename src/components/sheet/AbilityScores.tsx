@@ -13,9 +13,9 @@ const MODES: [ScoreAdjustment['mode'], string][] = [
 
 const signed = (n: number) => (n >= 0 ? `+${n}` : `${n}`);
 
-function describe(a: ScoreAdjustment): string {
-  if (a.mode === 'add') return `${a.ability} ${signed(a.value)}`;
-  return `${a.ability} ${a.mode === 'set' ? '=' : '≥'} ${a.value}`;
+function describe(adjustment: ScoreAdjustment): string {
+  if (adjustment.mode === 'add') return `${adjustment.ability} ${signed(adjustment.value)}`;
+  return `${adjustment.ability} ${adjustment.mode === 'set' ? '=' : '≥'} ${adjustment.value}`;
 }
 
 function errorMessage(err: unknown): string {
@@ -70,13 +70,13 @@ export function TemporaryEffects({ characterId, adjustments, readOnly = false, o
     setSaving(true);
     setError(null);
     return saveScoreAdjustments(characterId, next)
-      .then(r => { if (r.abilities) onChange(r.abilities, r.scoreAdjustments); return true; })
+      .then(result => { if (result.abilities) onChange(result.abilities, result.scoreAdjustments); return true; })
       .catch(err => { setError(errorMessage(err)); return false; })
       .finally(() => setSaving(false));
   }
 
-  function handleAdd(e: React.FormEvent) {
-    e.preventDefault();
+  function handleAdd(event: React.FormEvent) {
+    event.preventDefault();
     const id = typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : String(Date.now());
     save([...adjustments, { id, name: name.trim(), ability, mode, value: Number(value) }]).then(ok => {
       if (ok) { setAdding(false); setName(''); }
@@ -92,12 +92,12 @@ export function TemporaryEffects({ characterId, adjustments, readOnly = false, o
       </p>
       {adjustments.length > 0 && (
         <ul className="sheet-effects">
-          {adjustments.map(a => (
-            <li key={a.id}>
-              <span><strong>{a.name}</strong> <span className="muted">{describe(a)}</span></span>
+          {adjustments.map(adjustment => (
+            <li key={adjustment.id}>
+              <span><strong>{adjustment.name}</strong> <span className="muted">{describe(adjustment)}</span></span>
               {!readOnly && (
                 <button type="button" className="setting-button setting-button--quiet" disabled={saving}
-                  onClick={() => save(adjustments.filter(x => x.id !== a.id))}>
+                  onClick={() => save(adjustments.filter(item => item.id !== adjustment.id))}>
                   Remove
                 </button>
               )}
@@ -110,16 +110,16 @@ export function TemporaryEffects({ characterId, adjustments, readOnly = false, o
       ) : adding ? (
         <form className="sheet-effects__form" onSubmit={handleAdd}>
           <input className="sheet-effects__name" aria-label="Effect name" placeholder="Belt of Hill Giant Strength"
-            value={name} maxLength={60} required autoFocus onChange={e => setName(e.target.value)} />
-          <select className="rules-select" aria-label="Ability" value={ability} onChange={e => setAbility(e.target.value as ScoreAdjustment['ability'])}>
+            value={name} maxLength={60} required autoFocus onChange={event => setName(event.target.value)} />
+          <select className="rules-select" aria-label="Ability" value={ability} onChange={event => setAbility(event.target.value as ScoreAdjustment['ability'])}>
             {ABILITIES.map(([code, label]) => <option key={code} value={code}>{label}</option>)}
           </select>
           <select className="rules-select" aria-label="How it changes the score" value={mode}
-            onChange={e => setMode(e.target.value as ScoreAdjustment['mode'])}>
+            onChange={event => setMode(event.target.value as ScoreAdjustment['mode'])}>
             {MODES.map(([m, label]) => <option key={m} value={m}>{label}</option>)}
           </select>
           <input className="sheet-effects__value" type="number" aria-label="Value" required
-            min={mode === 'add' ? -30 : 1} max={30} value={value} onChange={e => setValue(e.target.value)} />
+            min={mode === 'add' ? -30 : 1} max={30} value={value} onChange={event => setValue(event.target.value)} />
           <button type="submit" className="setting-button" disabled={saving}>Add</button>
           <button type="button" className="setting-button setting-button--quiet" onClick={() => setAdding(false)}>Cancel</button>
         </form>

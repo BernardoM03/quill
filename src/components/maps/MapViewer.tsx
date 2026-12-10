@@ -22,14 +22,14 @@ function MapSettings({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
       // Handled here, so a hex panel that's also open stays open.
-      e.preventDefault();
+      event.preventDefault();
       setOpen(false);
     };
-    const onPointer = (e: PointerEvent) => {
-      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+    const onPointer = (event: PointerEvent) => {
+      if (!ref.current?.contains(event.target as Node)) setOpen(false);
     };
     // Capture: ahead of the side panel's own Escape listener.
     window.addEventListener('keydown', onKey, true);
@@ -78,13 +78,13 @@ export function MapViewer({ campaignId, map, update, onDeleted }: {
 
   const hexes = useMemo(() => {
     const byKey = new Map<string, GmHex | PlayerHex>();
-    view.hexes.forEach(h => byKey.set(hexKey(h.col, h.row), h));
+    view.hexes.forEach(hex => byKey.set(hexKey(hex.col, hex.row), hex));
     return byKey;
   }, [view.hexes]);
 
   const classes = useMemo(() => {
     const byKey = new Map<string, string>();
-    view.hexes.forEach(h => { if (h.status !== 'hidden') byKey.set(hexKey(h.col, h.row), `hexmap__hex--${h.status}`); });
+    view.hexes.forEach(hex => { if (hex.status !== 'hidden') byKey.set(hexKey(hex.col, hex.row), `hexmap__hex--${hex.status}`); });
     return byKey;
   }, [view.hexes]);
 
@@ -92,8 +92,8 @@ export function MapViewer({ campaignId, map, update, onDeleted }: {
   const dots = useMemo(() => {
     const keys = new Set<string>();
     if (view.canEdit) {
-      view.hexes.forEach(h => {
-        if (h.encounters.some(e => !e.resolved) || h.randomEncounters.length > 0) keys.add(hexKey(h.col, h.row));
+      view.hexes.forEach(hex => {
+        if (hex.encounters.some(encounter => !encounter.resolved) || hex.randomEncounters.length > 0) keys.add(hexKey(hex.col, hex.row));
       });
     }
     return keys;
@@ -159,7 +159,7 @@ export function MapViewer({ campaignId, map, update, onDeleted }: {
   function save(col: number, row: number, record: HexRecord) {
     return saveHex(campaignId, map.id, col, row, record).then(saved => update(current => ({
       ...current,
-      hexes: [...current.hexes.filter(h => h.col !== col || h.row !== row), saved],
+      hexes: [...current.hexes.filter(hex => hex.col !== col || hex.row !== row), saved],
     })));
   }
 

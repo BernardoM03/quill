@@ -8,7 +8,10 @@ import './Sheet.css';
 // A rules word on the sheet that toggles its definition in the side panel, since hover popups are too busy there.
 // Words the glossary doesn't define stay plain text.
 // term is what to look up when it differs from the text shown, such as "Temporary Hit Points" for "Temp".
-export function SheetTerm({ term, children }: { term: string, children: ReactNode }) {
+export function SheetTerm({ term, children }: {
+  term: string,
+  children: ReactNode,
+}) {
   const glossary = useGlossary();
   const actions = useContext(SheetInfoContext);
   const key = glossary && termKey(glossary, term);

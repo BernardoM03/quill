@@ -1,58 +1,55 @@
 import { useCollection } from '../../packs/usePacks';
+import { suspended } from '../../packs/suspended';
 import { GroupedSettings } from './GroupedSettings';
 import type { SaveAllowed } from './saveAllowed';
 
 // "spellcastingFocus" -> "Spellcasting Focus"
-const titleCase = (key: string) => key.replace(/([A-Z])/g, ' $1').replace(/^./, c => c.toUpperCase());
+const titleCase = (key: string) => key.replace(/([A-Z])/g, ' $1').replace(/^./, char => char.toUpperCase());
 
 // Keys in the order they first appear, so groups follow the pack's own ordering.
 const keysInOrder = (values: string[]) => [...new Set(values)];
 
 const RARITY_ORDER = ['common', 'uncommon', 'rare', 'veryRare', 'legendary', 'artifact', 'varies'];
 
-type Props = { allowed: string[] | null; onChange: SaveAllowed };
-
 // Mundane equipment, grouped by category (weapons, armor, gear, ...).
-export function EquipmentSettings({ allowed, onChange }: Props) {
-  const { data, error, loading } = useCollection('equipment');
-  if (loading) return <p>Loading…</p>;
-  if (error) return <p>Couldn't load equipment: {error.message}</p>;
-
-  const all = [...data!.values()].sort((a, b) => a.name.localeCompare(b.name));
-  const categories = keysInOrder([...data!.values()].map(e => e.category));
+export const EquipmentSettings = suspended(function EquipmentSettings({ allowed, onChange }: {
+  allowed: string[] | null;
+  onChange: SaveAllowed;
+}) {
+  const all = [...useCollection('equipment').values()].sort((first, second) => first.name.localeCompare(second.name));
+  const categories = keysInOrder(all.map(item => item.category));
 
   return (
     <GroupedSettings
       caption="Allowed Equipment"
       noun="equipment"
-      entries={all.map(e => ({ id: e.id, name: e.name, group: e.category }))}
+      entries={all.map(item => ({ id: item.id, name: item.name, group: item.category }))}
       groups={categories.map(c => ({ key: c, label: titleCase(c) }))}
       allowed={allowed}
       onChange={onChange}
     />
   );
-}
+}, <p>Loading…</p>);
 
 // Magic items, grouped by rarity and filterable by category (potions, rings, ...).
-export function MagicItemSettings({ allowed, onChange }: Props) {
-  const { data, error, loading } = useCollection('magic-items');
-  if (loading) return <p>Loading…</p>;
-  if (error) return <p>Couldn't load magic items: {error.message}</p>;
-
-  const all = [...data!.values()].sort((a, b) => a.name.localeCompare(b.name));
-  const rarities = keysInOrder(all.map(i => i.rarity))
+export const MagicItemSettings = suspended(function MagicItemSettings({ allowed, onChange }: {
+  allowed: string[] | null;
+  onChange: SaveAllowed;
+}) {
+  const all = [...useCollection('magic-items').values()].sort((first, second) => first.name.localeCompare(second.name));
+  const rarities = keysInOrder(all.map(item => item.rarity))
     .sort((a, b) => RARITY_ORDER.indexOf(a) - RARITY_ORDER.indexOf(b));
-  const categories = keysInOrder(all.map(i => i.category)).sort();
+  const categories = keysInOrder(all.map(item => item.category)).sort();
 
   return (
     <GroupedSettings
       caption="Allowed Magic Items"
       noun="magic items"
-      entries={all.map(i => ({ id: i.id, name: i.name, group: i.rarity, filters: [i.category] }))}
+      entries={all.map(item => ({ id: item.id, name: item.name, group: item.rarity, filters: [item.category] }))}
       groups={rarities.map(r => ({ key: r, label: titleCase(r) }))}
       filters={categories.map(c => ({ key: c, label: titleCase(c) }))}
       allowed={allowed}
       onChange={onChange}
     />
   );
-}
+}, <p>Loading…</p>);

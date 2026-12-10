@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 
 import { getDeletedAccounts, restoreAccount, type DeletedAccount, type RestoreResult } from "../api/admin";
 import BackButton from "../components/BackButton";
+import { PageSection } from "../components/PageSection";
 import "../components/campaignSettings/CampaignSettings.css";
 import "./Admin.css";
 
@@ -43,7 +44,7 @@ export default function Admin() {
         setMessage(null)
         restoreAccount(account.id)
             .then(result => {
-                setAccounts(list => list && list.filter(a => a.id !== account.id))
+                setAccounts(list => list && list.filter(item => item.id !== account.id))
                 setMessage({ text: describeRestore(result), failed: false })
             })
             .catch(err => setMessage({ text: errorMessage(err, 'Could not restore the account.'), failed: true }))
@@ -56,8 +57,7 @@ export default function Admin() {
             <h1>Admin</h1>
             {loadError && <p className="muted">{loadError}</p>}
             {accounts && (
-                <div className="setting-section">
-                    <span className="setting-caption">Deleted Accounts</span>
+                <PageSection title="Deleted Accounts">
                     <p className="setting-hint">
                         Accounts deleted with the default option can be restored for 30 days, then they’re permanently deleted.
                     </p>
@@ -91,7 +91,7 @@ export default function Admin() {
                             ))}
                         </ul>
                     )}
-                </div>
+                </PageSection>
             )}
         </div>
     )

@@ -14,7 +14,11 @@ const ABILITY_LABELS: Record<string, string> = {
 // One labelled box placed at a named grid area of the sheet.
 // A defined title opens its rules in the side panel, looking up term when it differs from the title.
 export function SheetBox({ area, title, term, className, children }: {
-  area: string, title: string, term?: string, className?: string, children: ReactNode,
+  area: string,
+  title: string,
+  term?: string,
+  className?: string,
+  children: ReactNode,
 }) {
   return (
     <section className={`sheet-box sheet-box--${area}${className ? ` ${className}` : ''}`} aria-label={title}>
@@ -25,7 +29,12 @@ export function SheetBox({ area, title, term, className, children }: {
 }
 
 // A small box with one big number: proficiency, speed, initiative, armor class.
-export function StatBox({ area, title, value, note }: { area: string, title: string, value: string, note?: string }) {
+export function StatBox({ area, title, value, note }: {
+  area: string,
+  title: string,
+  value: string,
+  note?: string,
+}) {
   return (
     <SheetBox area={area} title={title} className="sheet-box--stat">
       <span className="sheet-stat-box__value" title={note}>{value}{note && <sup>*</sup>}</span>
@@ -48,7 +57,7 @@ const SPEED_TYPES = ['walk', 'fly', 'swim', 'climb', 'burrow'] as const;
 function SpeedBox({ stats }: { stats: SheetStats }) {
   const [index, setIndex] = useState(0);
   const type = SPEED_TYPES[index];
-  const speed = stats.speeds.find(s => s.type === type)
+  const speed = stats.speeds.find(entry => entry.type === type)
     ?? (type === 'walk' && stats.speed != null ? { type, value: stats.speed, condition: null } : null);
   const step = (by: number) => setIndex((index + by + SPEED_TYPES.length) % SPEED_TYPES.length);
   return (
@@ -105,11 +114,11 @@ export function SavingThrowsBox({ stats }: { stats: SheetStats }) {
   return (
     <SheetBox area="saves" title="Saving Throws">
       <ul className="sheet-saves">
-        {stats.savingThrows.map(s => (
-          <li key={s.ability} className={`sheet-save${s.proficient ? ' sheet-stat--proficient' : ''}`}>
-            <span className="sheet-stat__dot" role="img" aria-label={s.proficient ? 'Proficient' : 'Not proficient'} />
-            <abbr className="sheet-save__ability" title={ABILITY_LABELS[s.ability]} aria-label={ABILITY_LABELS[s.ability]}>{s.ability}</abbr>
-            <span className="sheet-save__value">{signed(s.modifier)}</span>
+        {stats.savingThrows.map(save => (
+          <li key={save.ability} className={`sheet-save${save.proficient ? ' sheet-stat--proficient' : ''}`}>
+            <span className="sheet-stat__dot" role="img" aria-label={save.proficient ? 'Proficient' : 'Not proficient'} />
+            <abbr className="sheet-save__ability" title={ABILITY_LABELS[save.ability]} aria-label={ABILITY_LABELS[save.ability]}>{save.ability}</abbr>
+            <span className="sheet-save__value">{signed(save.modifier)}</span>
           </li>
         ))}
       </ul>
@@ -120,23 +129,19 @@ export function SavingThrowsBox({ stats }: { stats: SheetStats }) {
 export function SkillsBox({ stats }: { stats: SheetStats }) {
   return (
     <SheetBox area="skills" title="Skills">
-      <StatList items={stats.skills.map(s => ({ ...s, key: s.id, label: <SheetTerm term={s.name}>{s.name}</SheetTerm> }))} />
+      <StatList items={stats.skills.map(skill => ({ ...skill, key: skill.id, label: <SheetTerm term={skill.name}>{skill.name}</SheetTerm> }))} />
     </SheetBox>
   );
 }
 
 export function SensesBox({ stats }: { stats: SheetStats }) {
-  const { senses, spellcasting } = stats;
+  const { senses } = stats;
   const rows: [string, string][] = [
     ['Passive Perception', plain(senses.passivePerception)],
     ['Passive Insight', plain(senses.passiveInsight)],
     ['Passive Investigation', plain(senses.passiveInvestigation)],
   ];
   if (senses.darkvision) rows.push(['Darkvision', `${senses.darkvision} ft`]);
-  if (spellcasting) {
-    rows.push(['Spell Save DC', plain(spellcasting.saveDc)]);
-    rows.push(['Spell Attack', signed(spellcasting.attackBonus)]);
-  }
   return (
     <SheetBox area="senses" title="Senses">
       <dl className="sheet-pairs">
@@ -144,7 +149,6 @@ export function SensesBox({ stats }: { stats: SheetStats }) {
           <div key={label}><dt><SheetTerm term={label}>{label}</SheetTerm></dt><dd>{value}</dd></div>
         ))}
       </dl>
-      {spellcasting && <p className="sheet-box__note">Spellcasting ability: {ABILITY_LABELS[spellcasting.ability]}</p>}
     </SheetBox>
   );
 }

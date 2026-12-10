@@ -1,4 +1,4 @@
-import type { CharacterDisguise } from "../api/characters";
+import { CHARACTER_NAME_MAX_LENGTH, type CharacterDisguise } from "../api/characters";
 
 // The false name, species and class the party sees under 'misleading' visibility, edited on the wizard's Details step.
 // Blank fields show the real value. Species and class come from what the campaign allows.
@@ -21,7 +21,7 @@ export function DisguiseEditor({ disguise, realName, realSpecies, realClass, spe
         return (
             <label className="details-field">
                 <span className="setting-caption">{label}</span>
-                <select className="rules-select" value={current ?? ''} onChange={e => set(key, e.target.value)}>
+                <select className="rules-select" value={current ?? ''} onChange={event => set(key, event.target.value)}>
                     <option value="">{real ? `Real ${label.toLowerCase()} (${real})` : `Real ${label.toLowerCase()}`}</option>
                     {names.map(n => (
                         <option key={n} value={n}>{allowed.includes(n) ? n : `${n} (no longer allowed)`}</option>
@@ -41,8 +41,8 @@ export function DisguiseEditor({ disguise, realName, realSpecies, realClass, spe
             <div className="details-grid">
                 <label className="details-field">
                     <span className="setting-caption">Name</span>
-                    <input className="details-input" value={disguise.name ?? ''} maxLength={64}
-                        placeholder={realName || 'Real name'} onChange={e => set('name', e.target.value)} />
+                    <input className="details-input" value={disguise.name ?? ''} maxLength={CHARACTER_NAME_MAX_LENGTH}
+                        placeholder={realName || 'Real name'} onChange={event => set('name', event.target.value)} />
                 </label>
                 {select('species', 'Species', species, realSpecies)}
                 {select('className', 'Class', classes, realClass)}

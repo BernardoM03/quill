@@ -10,7 +10,7 @@ function errorMessage(err: unknown, fallback: string): string {
   return (err as { response?: { data?: { error?: string } } }).response?.data?.error ?? fallback;
 }
 
-const toChecklist = (s: SpellView) => ({ key: s.id, label: s.name, level: s.level, school: s.school, description: s.description });
+const toChecklist = (spell: SpellView) => ({ key: spell.id, label: spell.name, level: spell.level, school: spell.school, description: spell.description });
 
 // The Prepare Spells checklist beside the sheet, for classes that prepare after rests.
 // Changes stay local until Save, which replaces today's prepared spells.
@@ -30,7 +30,7 @@ export function PrepareSpellsPanel({ characterId, className, canEdit, onSaved, o
 
   useEffect(() => {
     getSpellOptions(characterId)
-      .then(o => { setOptions(o); setSelected(o.prepared); })
+      .then(loaded => { setOptions(loaded); setSelected(loaded.prepared); })
       .catch(err => setLoadError(errorMessage(err, 'Could not load the spells you can prepare.')));
   }, [characterId]);
 

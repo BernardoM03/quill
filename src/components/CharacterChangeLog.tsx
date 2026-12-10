@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router";
 
 import { dismissCharacterChange, getCharacterChanges, type CharacterChange, type PickChange } from "../api/characters";
+import { PageSection } from "./PageSection";
 import "./PendingCharacters.css";
 
 const FIELD_LABELS: Record<string, string> = {
@@ -49,8 +50,8 @@ export default function CharacterChangeLog({ campaignId }: { campaignId: string 
         setError(null)
         dismissCharacterChange(campaignId, id)
             .then(() => setEntries(list => list && (showAll
-                ? list.map(e => e.id === id ? { ...e, dismissed: true } : e)
-                : list.filter(e => e.id !== id))))
+                ? list.map(entry => entry.id === id ? { ...entry, dismissed: true } : entry)
+                : list.filter(entry => entry.id !== id))))
             .catch(() => setError('Could not dismiss that change.'))
     }
 
@@ -59,8 +60,7 @@ export default function CharacterChangeLog({ campaignId }: { campaignId: string 
     if (entries.length === 0 && !showAll) return null
 
     return (
-        <div className="setting-section pending-characters">
-            <span className="setting-caption">Character Changes</span>
+        <PageSection title="Character Changes" className="pending-characters">
             <p className="setting-hint">Players changed picks you’d already approved. The characters stay approved.</p>
             {entries.length === 0 && <p className="muted">No changes logged yet.</p>}
             <ul className="change-log">
@@ -87,6 +87,6 @@ export default function CharacterChangeLog({ campaignId }: { campaignId: string 
                 {showAll ? 'Hide dismissed' : 'Show dismissed'}
             </button>
             {error && <p className="setting-error">{error}</p>}
-        </div>
+        </PageSection>
     )
 }

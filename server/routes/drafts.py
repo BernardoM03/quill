@@ -1,4 +1,5 @@
 import json
+import sqlite3
 import uuid
 
 from flask import Blueprint, g, jsonify
@@ -80,7 +81,6 @@ def own_draft(conn, draft_id):
         'SELECT * FROM character_drafts WHERE id = ? AND owner_id = ?', (draft_id, g.user['id'])
     ).fetchone()
 
-# The signed-in player's drafts, newest first, summarised for the home page.
 @bp.get('/drafts')
 @require_login
 def list_drafts():
@@ -105,6 +105,7 @@ def list_drafts():
         })
     return jsonify(summaries), 200
 
+# A player has at most one draft; creating a second is refused with the existing draft's id.
 @bp.post('/drafts')
 @require_login
 @limit('draft-create', 60, 60 * 60)
@@ -113,13 +114,19 @@ def create_draft():
         with conn:
             try:
                 campaign_id, draft, step = read_body(conn)
-            except DraftRequestError as e:
-                return e.response()
+            except DraftRequestError as draft_error:
+                return draft_error.response()
+            existing = conn.execute('SELECT id FROM character_drafts WHERE owner_id = ?', (g.user['id'],)).fetchone()
+            if existing is not None:
+                return jsonify({'error': 'You already have a character in progress.', 'id': existing['id']}), 409
             draft_id = str(uuid.uuid4())
-            conn.execute(
-                'INSERT INTO character_drafts (id, owner_id, campaign_id, draft, step) VALUES (?, ?, ?, ?, ?)',
-                (draft_id, g.user['id'], campaign_id, draft, step),
-            )
+            try:
+                conn.execute(
+                    'INSERT INTO character_drafts (id, owner_id, campaign_id, draft, step) VALUES (?, ?, ?, ?, ?)',
+                    (draft_id, g.user['id'], campaign_id, draft, step),
+                )
+            except sqlite3.IntegrityError:
+                return jsonify({'error': 'You already have a character in progress.', 'id': existing['id']}), 409
     return jsonify({'id': draft_id}), 201
 
 @bp.get('/drafts/<draft_id>')
@@ -164,8 +171,8 @@ def put_draft(draft_id):
                 return error('Draft not found', 404)
             try:
                 campaign_id, draft, step = read_body(conn)
-            except DraftRequestError as e:
-                return e.response()
+            except DraftRequestError as draft_error:
+                return draft_error.response()
             # Rolls belong to the campaign they were made in, so moving the draft drops them.
             moved = campaign_id != row['campaign_id']
             conn.execute(

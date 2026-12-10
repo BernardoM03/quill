@@ -32,7 +32,7 @@ export default function CharacterPage() {
     // True while the "Remove this portrait?" dialog is open.
     const [confirmingRemove, setConfirmingRemove] = useState(false)
     // True while the Delete Character dialog is open.
-    const [confirmingDelete, setConfirmingDelete] = useState(false)
+    const [deleteConfirmation, setDeleteConfirmation] = useState(false)
     const fileInput = useRef<HTMLInputElement>(null)
 
     useEffect(() => {
@@ -51,7 +51,7 @@ export default function CharacterPage() {
         const before = character?.state
         if (!before) return
         const previous = Object.fromEntries(Object.keys(next).map(key => [key, before[key as keyof PlayState]]))
-        const setFields = (fields: Partial<PlayState>) => setCharacter(c => c && { ...c, state: { ...c.state, ...fields } })
+        const setFields = (fields: Partial<PlayState>) => setCharacter(current => current && { ...current, state: { ...current.state, ...fields } })
         setFields(next)
         const request = ++latestStateSave.current
         patchCharacterState(characterID, patch)
@@ -99,9 +99,9 @@ export default function CharacterPage() {
         setCharacter(c => c && { ...c, portraitVersion })
     }
 
-    function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
-        const file = e.target.files?.[0]
-        e.target.value = ''  // so picking the same file again still fires
+    function handleFile(event: React.ChangeEvent<HTMLInputElement>) {
+        const file = event.target.files?.[0]
+        event.target.value = ''  // so picking the same file again still fires
         if (!file) return
         setError(null)
         loadImage(file)
@@ -199,7 +199,7 @@ export default function CharacterPage() {
                         removed. Edit the character to fix these:
                     </p>
                     <ul>
-                        {[...new Set(character.problems.map(p => p.message))].map(m => <li key={m}>{m}</li>)}
+                        {[...new Set(character.problems.map(problem => problem.message))].map(m => <li key={m}>{m}</li>)}
                     </ul>
                     <Link to={`/characters/${character.id}/edit`} className="setting-button">Fix in Character Wizard</Link>
                 </div>
@@ -232,19 +232,19 @@ export default function CharacterPage() {
 
             {isOwner && (
                 <div className="settings-danger">
-                    <button type="button" className="setting-button setting-button--danger" onClick={() => setConfirmingDelete(true)}>
+                    <button type="button" className="setting-button setting-button--danger" onClick={() => setDeleteConfirmation(true)}>
                         Delete Character
                     </button>
                 </div>
             )}
-            {confirmingDelete && (
+            {deleteConfirmation && (
                 <TypeToConfirmDialog
                     title={`Delete ${character.name}?`}
                     phrase={character.name}
                     confirmLabel="Delete Character"
                     busyLabel="Deleting…"
                     onConfirm={() => deleteCharacter(character.id, character.name).then(() => navigate('/', { replace: true }))}
-                    onClose={() => setConfirmingDelete(false)}
+                    onClose={() => setDeleteConfirmation(false)}
                 >
                     <div className="delete-dialog__body">
                         <p>

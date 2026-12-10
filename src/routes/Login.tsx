@@ -1,50 +1,14 @@
-import { useEffect, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router";
+import { Form, useActionData, useLoaderData, useNavigation } from "react-router";
 
-import { PASSWORD_MAX_LENGTH, getSessionUser, login } from "../api/auth";
-import { isSetupNeeded } from "../api/setup";
+import { PASSWORD_MAX_LENGTH } from "../api/auth";
+import type { loginLoader, loginAction } from "../loaders/loginRoute";
 import "./Join.css";
-
-function errorMessage(err: unknown, fallback: string): string {
-    const response = (err as { response?: { data?: { error?: string } } }).response;
-    return response?.data?.error ?? fallback;
-}
-
-// Only same-site paths, so a crafted ?next= can't send someone to another website.
-function safeNext(next: string | null): string {
-    return next && next.startsWith('/') && !next.startsWith('//') ? next : '/';
-}
 
 // Sign-in for everyone, pointing to the setup link until the admin exists.
 export default function Login() {
-    const [searchParams] = useSearchParams();
-    const next = safeNext(searchParams.get('next'))
-    const navigate = useNavigate();
-    const [setupNeeded, setSetupNeeded] = useState<boolean | undefined>(undefined)
-    const [username, setUsername] = useState('')
-    const [password, setPassword] = useState('')
-    const [error, setError] = useState<string | null>(null)
-    const [busy, setBusy] = useState(false)
-
-    useEffect(() => {
-        isSetupNeeded().then(setSetupNeeded).catch(() => setSetupNeeded(false))
-        // Already signed in (e.g. another tab): skip the form.
-        getSessionUser().then(user => { if (user) navigate(next, { replace: true }) }).catch(() => {})
-    }, [navigate, next])
-
-    function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
-        e.preventDefault()
-        setBusy(true)
-        setError(null)
-        login(username, password)
-            .then(() => navigate(next, { replace: true }))
-            .catch(err => {
-                setError(errorMessage(err, 'Could not sign in.'))
-                setBusy(false)
-            })
-    }
-
-    if (setupNeeded === undefined) return <div className="page" />
+    const { setupNeeded } = useLoaderData<typeof loginLoader>();
+    const actionData = useActionData<typeof loginAction>()
+    const busy = useNavigation().state === 'submitting'
 
     if (setupNeeded) {
         return (
@@ -61,20 +25,19 @@ export default function Login() {
         <div className="page join">
             <span className="setting-caption">Quill</span>
             <h1>Sign in</h1>
-            <form className="join__form" onSubmit={handleSubmit}>
+            <Form method="post" className="join__form">
                 <label className="join__field">
                     <span className="join__label">Username</span>
-                    <input value={username} onChange={e => setUsername(e.target.value)} required autoFocus
-                        autoComplete="username" />
+                    <input name="username" required autoFocus autoComplete="username" />
                 </label>
                 <label className="join__field">
                     <span className="join__label">Password</span>
-                    <input type="password" value={password} onChange={e => setPassword(e.target.value)} required
-                        maxLength={PASSWORD_MAX_LENGTH} autoComplete="current-password" />
+                    <input name="password" type="password" required maxLength={PASSWORD_MAX_LENGTH}
+                        autoComplete="current-password" />
                 </label>
                 <button type="submit" className="setting-button" disabled={busy}>Sign in</button>
-            </form>
-            {error && <p className="campaign-name__error">{error}</p>}
+            </Form>
+            {actionData?.error && <p className="campaign-name__error">{actionData.error}</p>}
             <p className="muted login__hint">New player? Use the invite link from your GM to create an account.</p>
         </div>
     )

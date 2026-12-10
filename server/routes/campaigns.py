@@ -7,7 +7,7 @@ from server.access import require_admin, require_login, require_member
 from server.campaign_content import load_allowed, save_allowed
 from server.db import connection
 from server.helpers import (
-    NAME_MAX_LENGTH, NOW, canonical_uuid, clean_name, current_user, error, is_gm, json_body, list_campaigns,
+    NAME_MAX_LENGTH, NOW, clean_uuid, clean_name, current_user, error, is_gm, json_body, list_campaigns,
     revalidated_json,
 )
 from server.rules import validate_campaign_patch
@@ -43,7 +43,7 @@ def create_campaign():
     campaign_name = clean_name(content.get('name'))
     if campaign_name is None:
         return error(f'Name must be 1–{NAME_MAX_LENGTH} characters.', 400)
-    campaign_id = canonical_uuid(content.get('id'))
+    campaign_id = clean_uuid(content.get('id'))
     if campaign_id is None:
         return error('Invalid campaign id.', 400)
     settings = {'rules': {}}
@@ -58,6 +58,7 @@ def create_campaign():
                 )
             except sqlite3.IntegrityError:
                 return error('Campaign id already in use.', 409)
+            
             conn.execute(
                 "INSERT INTO memberships (campaign_id, user_id, role) VALUES (?, ?, 'gm')",
                 (campaign_id, user['id']),
@@ -167,11 +168,9 @@ def delete_campaign(campaign_id):
 
 # Everyone in the campaign, GM first, with how many characters each has there.
 @bp.get('/campaigns/<campaign_id>/members')
-@require_login
+@require_member
 def get_members(campaign_id):
     with connection() as conn:
-        if not is_gm(conn, campaign_id, current_user(conn)):
-            return error('Campaign not found', 404)
         rows = conn.execute(
             'SELECT u.id, u.username, u.display_name, m.role, m.joined_at, '
             '(SELECT COUNT(*) FROM characters ch WHERE ch.campaign_id = m.campaign_id AND ch.owner_id = u.id) '
@@ -188,7 +187,7 @@ def get_members(campaign_id):
         'characterCount': row['character_count'],
     } for row in rows]), 200
 
-# Removes a player, whose characters there cascade with the membership; the GM can't be removed.
+# Removes a player from the campaign and moves their characters and drafts there to the sandbox; the GM can't be removed.
 @bp.delete('/campaigns/<campaign_id>/members/<user_id>')
 @require_login
 def remove_member(campaign_id, user_id):
@@ -203,5 +202,28 @@ def remove_member(campaign_id, user_id):
                 return error('That user isn’t in this campaign.', 404)
             if member['role'] != 'player':
                 return error('The GM can’t be removed from their campaign.', 400)
+            # Clear campaign-tied records and detach characters/drafts to the sandbox before removing the membership,
+            # so the (campaign_id, owner_id) FK cascade does not delete them.
+            conn.execute(
+                'DELETE FROM character_changes WHERE campaign_id = ? '
+                'AND character_id IN (SELECT id FROM characters WHERE campaign_id = ? AND owner_id = ?)',
+                (campaign_id, campaign_id, user_id),
+            )
+            conn.execute(
+                'DELETE FROM character_scrolls WHERE campaign_id = ? '
+                'AND character_id IN (SELECT id FROM characters WHERE campaign_id = ? AND owner_id = ?)',
+                (campaign_id, campaign_id, user_id),
+            )
+            conn.execute(
+                f"UPDATE characters SET campaign_id = NULL, is_active = 0, status = 'approved', "
+                f'review_reason = NULL, disguise = NULL, swap_requested_at = NULL, updated_at = {NOW} '
+                'WHERE campaign_id = ? AND owner_id = ?',
+                (campaign_id, user_id),
+            )
+            conn.execute(
+                f'UPDATE character_drafts SET campaign_id = NULL, updated_at = {NOW} '
+                'WHERE campaign_id = ? AND owner_id = ?',
+                (campaign_id, user_id),
+            )
             conn.execute('DELETE FROM memberships WHERE campaign_id = ? AND user_id = ?', (campaign_id, user_id))
     return jsonify({'success': True}), 200

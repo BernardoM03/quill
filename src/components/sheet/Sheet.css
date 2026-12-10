@@ -28,7 +28,7 @@
 
 .sheet-box__title {
   margin: 0 0 0.25rem;
-  font-family: var(--sans);
+  font-family: var(--serif);
   font-size: var(--fs-xs);
   font-weight: var(--fw-regular);
   letter-spacing: var(--ls-caps);
@@ -88,14 +88,50 @@
 }
 
 /* A square as tall as the box with the portrait centred in it, so the space left of the
-   portrait matches the space above and below however tall Character Info makes the box. */
-.sheet-header__portrait {
+   portrait matches the space above and below however tall Character Info makes the box.
+   The Edit tile mirrors it on the right. */
+.sheet-header__portrait,
+.sheet-header__edit {
   align-self: stretch;
   aspect-ratio: 1;
   flex: none;
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+/* The owner's Edit tile: the portrait's size and frame, an anvil over the label. */
+.sheet-edit {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+  box-sizing: border-box;
+  width: 64px;
+  height: 64px;
+  color: var(--text-h);
+  text-decoration: none;
+  border: 1px solid var(--border);
+  background: var(--code-bg);
+}
+
+.sheet-edit:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.sheet-edit:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.sheet-edit__label {
+  font-family: var(--serif);
+  font-size: var(--fs-2xs);
+  letter-spacing: var(--ls-caps);
+  line-height: var(--lh-none);
+  text-transform: uppercase;
 }
 
 /* The owner's portrait is a button: hovering or focusing shows what clicking does. */
@@ -183,14 +219,23 @@
   gap: 0.5rem;
 }
 
+/* One line at full size when it fits; FitName (CharacterSheet.tsx) shrinks the font when it
+   doesn't. Only a name still too long at the smallest size wraps (--wrap). */
 .sheet-header__name h1 {
   margin: 0;
   font-size: var(--fs-3xl);
   line-height: var(--lh-tight);
+  white-space: nowrap;
+}
+
+.sheet-header__name h1.sheet-header__heading--wrap {
+  white-space: normal;
   overflow-wrap: anywhere;
 }
 
+/* Fills the room between the portrait and Edit, so the name has a set width to fit. */
 .sheet-header__title {
+  flex: 1;
   display: flex;
   flex-direction: column;
   gap: 0.2rem;
@@ -245,6 +290,7 @@
 }
 
 .sheet-info dt {
+  font-family: var(--serif);
   font-size: var(--fs-micro);
   font-weight: var(--fw-semibold);
   letter-spacing: var(--ls-caps);
@@ -649,6 +695,7 @@
 }
 
 .sheet-hp__label {
+  font-family: var(--serif);
   font-size: var(--fs-2xs);
   font-weight: var(--fw-regular);
   letter-spacing: var(--ls-caps);
@@ -667,7 +714,7 @@
   grid-area: title;
   align-self: center;
   margin: 0;
-  font-family: var(--sans);
+  font-family: var(--serif);
   font-size: var(--fs-2xs);
   font-weight: var(--fw-regular);
   letter-spacing: var(--ls-caps);
@@ -744,6 +791,42 @@
 
 .sheet-hp__input--temp {
   font-size: var(--fs-md);
+}
+
+/* Death saves, in place of the numbers at 0 HP: "Death Saves" across the top, then the skull
+   beside Failures over Successes. */
+.sheet-death {
+  flex: 1;
+  display: grid;
+  grid-template-columns: auto auto;
+  grid-template-areas:
+    "title title"
+    "icon  rows";
+  align-content: center;
+  justify-content: center;
+  align-items: center;
+  column-gap: 0.75rem;
+  row-gap: 0.3rem;
+  min-width: 0;
+}
+
+.sheet-death__icon {
+  grid-area: icon;
+  color: var(--danger);
+}
+
+.sheet-death__rows {
+  grid-area: rows;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+/* Labels in one column, so both rows of ticks line up. */
+.sheet-death__row {
+  display: grid;
+  grid-template-columns: 5.5em auto;
+  align-items: center;
 }
 
 @media (max-width: 380px) {
@@ -841,6 +924,7 @@
 }
 
 .sheet-tracker__title {
+  font-family: var(--serif);
   font-size: var(--fs-base);
   font-weight: var(--fw-semibold);
   color: var(--text-h);
@@ -883,8 +967,8 @@
 }
 
 .rest-dialog {
-  width: min(460px, calc(100vw - 32px));
-  max-height: calc(100vh - 48px);
+  width: min(calc(460px * var(--ui-scale)), calc(100vw - 32px));
+  max-height: calc(100vh - 48px * var(--ui-scale));
   overflow-y: auto;
 }
 
@@ -896,7 +980,7 @@
 
 .rest-dialog__heading {
   margin: 1rem 0 0.5rem;
-  font-family: var(--sans);
+  font-family: var(--serif);
   font-size: var(--fs-xs);
   font-weight: var(--fw-regular);
   letter-spacing: var(--ls-caps);
@@ -1323,11 +1407,11 @@
 /* ---- Side panel (SidePanel.tsx): rests, conditions and rules text beside the sheet ----
    The panel is as tall as the sheet: its top level with the header (portrait and name), its
    bottom with the last row (skills and details). Longer content scrolls inside it.
-   The page (#root, index.css) is 1126px wide and centred. With room beside it (1080p and
+   The page (#root, index.css) is var(--page-width) wide and centred. With room beside it (1080p and
    wider), the panel stands in the empty space to the sheet's right, so the whole sheet stays
    in view; with less room it covers the sheet's right edge instead. */
 .side-panel {
-  --side-panel-width: min(380px, 100%);
+  --side-panel-width: min(calc(380px * var(--ui-scale)), 100%);
   position: absolute;
   top: 0;
   bottom: 0;
@@ -1351,9 +1435,10 @@
   outline: none;
 }
 
-@media (min-width: 1820px) {
+/* Where the scaled panel still has about 280px beside the scaled page (was 1820px at 1:1). */
+@media (min-width: 1640px) {
   .side-panel {
-    --side-panel-width: min(380px, calc((100vw - 1126px) / 2 - 2rem));
+    --side-panel-width: min(calc(380px * var(--ui-scale)), calc((100vw - var(--page-width)) / 2 - 2rem));
     right: auto;
     /* Past the page's own padding and border, then a gap. */
     left: calc(100% + 3rem);
@@ -1365,7 +1450,7 @@
    there it stays on screen instead, over the page's right edge. */
 @media (max-width: 900px) {
   .side-panel {
-    --side-panel-width: min(380px, calc(100vw - 2rem));
+    --side-panel-width: min(calc(380px * var(--ui-scale)), calc(100vw - 2rem));
     position: fixed;
     top: 1rem;
     right: 1rem;
@@ -1628,20 +1713,26 @@
   border-top: 1px solid var(--border);
 }
 
-/* Filter chips: All, Action, Bonus Action, ... */
+/* Filter chips: All, Action, Bonus Action, ... on one line. The chips stay tight so the whole
+   row fits the panel; on a screen too narrow even for that, the row scrolls sideways. */
 .details-filters {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
+  flex-wrap: nowrap;
+  gap: 0.25rem;
   margin-bottom: 1rem;
+  overflow-x: auto;
 }
 
 .details-chip {
-  padding: 0.15rem 0.55rem;
+  flex: none;
+  padding: 0.15rem 0.35rem;
+  white-space: nowrap;
   font: inherit;
+  font-family: var(--serif);
   font-size: var(--fs-2xs);
   font-weight: var(--fw-regular);
-  letter-spacing: var(--ls-caps);
+  /* No caps tracking: Caslon's capitals are wide enough, and Actions' six chips need the room. */
+  letter-spacing: var(--ls-normal);
   text-transform: uppercase;
   color: var(--text);
   background: transparent;
@@ -1670,7 +1761,7 @@
   gap: 0.5rem;
   margin: 0 0 0.6rem;
   padding-bottom: 0.3rem;
-  font-family: var(--sans);
+  font-family: var(--serif);
   font-size: var(--fs-xs);
   font-weight: var(--fw-regular);
   letter-spacing: var(--ls-caps);
@@ -1705,6 +1796,7 @@
 }
 
 .details-table th {
+  font-family: var(--serif);
   padding: 0 0.4rem 0.25rem 0;
   font-size: var(--fs-2xs);
   font-weight: var(--fw-regular);
@@ -1814,19 +1906,6 @@
   color: var(--text);
 }
 
-.details-death {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem 1.5rem;
-  font-size: var(--fs-sm);
-}
-
-.details-death > span {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
 /* Spells. */
 .details-casting {
   margin: 0 0 0.6rem;
@@ -1863,6 +1942,7 @@
 }
 
 .details-grid dt {
+  font-family: var(--serif);
   font-size: var(--fs-2xs);
   font-weight: var(--fw-regular);
   letter-spacing: var(--ls-caps);

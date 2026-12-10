@@ -15,6 +15,7 @@
     "gen-types": "node scripts/gen-pack-types.mjs"
   },
   "dependencies": {
+    "@fontsource/libre-caslon-text": "^5.3.0",
     "axios": "^1.16.1",
     "react": "^19.2.6",
     "react-dom": "^19.2.6",

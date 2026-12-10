@@ -2,12 +2,16 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 
 import { listMaps, type MapSummary } from '../../api/maps';
+import { PageSection } from '../PageSection';
 import { AddMapDialog } from './AddMapDialog';
 import './Maps.css';
 
 // The campaign page's map list, where the GM can also add maps.
 // Players see only public finalized maps, and nothing at all when there are none.
-export function CampaignMaps({ campaignId, canEdit }: { campaignId: string, canEdit: boolean }) {
+export function CampaignMaps({ campaignId, canEdit }: {
+  campaignId: string,
+  canEdit: boolean,
+}) {
   const navigate = useNavigate();
   const [maps, setMaps] = useState<MapSummary[] | null>(null);
   const [adding, setAdding] = useState(false);
@@ -19,19 +23,18 @@ export function CampaignMaps({ campaignId, canEdit }: { campaignId: string, canE
   if (!maps || (maps.length === 0 && !canEdit)) return null;
 
   return (
-    <div className="setting-section campaign-maps">
-      <span className="setting-caption">Maps</span>
+    <PageSection title="Maps" className="campaign-maps">
       {maps.length > 0 ? (
         <ul className="character-list">
-          {maps.map(m => (
-            <li key={m.id} className="character-row">
+          {maps.map(map => (
+            <li key={map.id} className="character-row">
               <div className="character-row__info">
-                <Link to={`/campaign/${campaignId}/maps/${m.id}`} className="character-row__name">{m.name}</Link>
+                <Link to={`/campaign/${campaignId}/maps/${map.id}`} className="character-row__name">{map.name}</Link>
                 <span className="character-row__campaign">Hex map</span>
               </div>
-              {m.status === 'draft' && <span className="character-row__badge character-row__badge--warning">Not finalized</span>}
-              {canEdit && m.status === 'ready' && (
-                <span className="character-row__badge">{m.visibility === 'public' ? 'Public' : 'Private'}</span>
+              {map.status === 'draft' && <span className="character-row__badge character-row__badge--warning">Not finalized</span>}
+              {canEdit && map.status === 'ready' && (
+                <span className="character-row__badge">{map.visibility === 'public' ? 'Public' : 'Private'}</span>
               )}
             </li>
           ))}
@@ -49,6 +52,6 @@ export function CampaignMaps({ campaignId, canEdit }: { campaignId: string, canE
           onCreated={mapId => navigate(`/campaign/${campaignId}/maps/${mapId}`)}
           onClose={() => setAdding(false)} />
       )}
-    </div>
+    </PageSection>
   );
 }

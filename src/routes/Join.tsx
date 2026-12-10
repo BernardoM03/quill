@@ -51,8 +51,8 @@ export default function Join() {
         })
     }
 
-    function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
-        e.preventDefault()
+    function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
+        event.preventDefault()
         if (mode === 'signup') {
             run(() => signup(token, username, password, displayName.trim() || undefined)
                 .then(campaignId => navigate(`/campaign/${campaignId}`, { replace: true })), 'Could not create your account.')
@@ -111,20 +111,20 @@ export default function Join() {
                     <form className="join__form" onSubmit={handleSubmit}>
                         <label className="join__field">
                             <span className="join__label">Username</span>
-                            <input value={username} onChange={e => setUsername(e.target.value)} required autoFocus
+                            <input value={username} onChange={event => setUsername(event.target.value)} required autoFocus
                                 autoComplete="username"
                                 {...(mode === 'signup' ? { pattern: USERNAME_PATTERN, title: '3–32 letters, numbers, dots, dashes or underscores' } : {})} />
                         </label>
                         {mode === 'signup' && (
                             <label className="join__field">
                                 <span className="join__label">Display name <span className="muted">(optional)</span></span>
-                                <input value={displayName} onChange={e => setDisplayName(e.target.value)} maxLength={64}
+                                <input value={displayName} onChange={event => setDisplayName(event.target.value)} maxLength={64}
                                     autoComplete="nickname" />
                             </label>
                         )}
                         <label className="join__field">
                             <span className="join__label">Password</span>
-                            <input type="password" value={password} onChange={e => setPassword(e.target.value)} required
+                            <input type="password" value={password} onChange={event => setPassword(event.target.value)} required
                                 maxLength={PASSWORD_MAX_LENGTH}
                                 minLength={mode === 'signup' ? PASSWORD_MIN_LENGTH : undefined}
                                 autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} />

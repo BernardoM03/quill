@@ -13,7 +13,7 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  min-height: 40px;
+  min-height: calc(40px * var(--ui-scale));
 }
 
 .campaign-name__view h2 {
@@ -29,9 +29,9 @@
   flex: 1;
   min-width: 0;
   padding: 0.2rem 0.5rem;
-  font-family: var(--sans);
+  font-family: var(--serif);
   font-size: var(--fs-2xl);
-  font-weight: var(--fw-medium);
+  font-weight: var(--fw-semibold);
   letter-spacing: var(--ls-tight);
   color: var(--text-h);
   background: transparent;
@@ -122,7 +122,7 @@
 /* As many columns as fit, each at least 220px. */
 .subclass-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(calc(220px * var(--ui-scale)), 1fr));
   column-gap: 1.5rem;
   padding: 0.4rem 0.75rem 0.4rem 1.75rem;
 }
@@ -216,7 +216,7 @@
 
 .campaign-description__editor .campaign-description__body {
   border: 0;
-  min-height: 160px;
+  min-height: calc(160px * var(--ui-scale));
 }
 
 /* Tabs sit on a hairline; the selected tab is underlined in the accent color. */
@@ -245,7 +245,7 @@
 .campaign-description__textarea {
   display: block;
   width: 100%;
-  min-height: 160px;
+  min-height: calc(160px * var(--ui-scale));
   padding: 0.75rem 1rem;
   box-sizing: border-box;
   font-family: var(--mono);
@@ -377,7 +377,7 @@
 /* ---- Compact sections: smaller text, as many ~220px columns as fit ---- */
 
 .setting-section--compact .toggle-grid {
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(calc(220px * var(--ui-scale)), 1fr));
 }
 
 .setting-section--compact .setting-row,
@@ -489,7 +489,7 @@
 /* ---- Spells: grouped by level, with a search and All / None per level ---- */
 
 .spell-search {
-  max-width: 320px;
+  max-width: calc(320px * var(--ui-scale));
   padding: 0.3rem 0.5rem;
   font: inherit;
   font-size: var(--fs-base);

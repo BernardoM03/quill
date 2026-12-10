@@ -1,30 +1,19 @@
-import { useEffect, useState } from "react";
-import { useNavigate } from "react-router";
+import { useState } from "react";
+import { useNavigate, useLoaderData } from "react-router";
 
 import { ACCOUNT_EXPORT_URL, ERASE_PHRASE, deleteAccount } from "../api/account";
-import { getSessionUser, type SessionUser } from "../api/auth";
 import BackButton from "../components/BackButton";
 import TypeToConfirmDialog from "../components/TypeToConfirmDialog";
+import { homeLoader } from "../loaders/homeRoute";
+
 import "../components/campaignSettings/CampaignSettings.css";
 import "./AccountSettings.css";
 
-// The signed-in user's account: the name, and deleting the account.
 export default function AccountSettings() {
     const navigate = useNavigate()
-    const [user, setUser] = useState<SessionUser | null>(null)
+    const { user } = useLoaderData<typeof homeLoader>()
     const [deleting, setDeleting] = useState<'snapshot' | 'erase' | null>(null)
 
-    useEffect(() => {
-        // Not signed in: getSessionUser resolves null, so send them to sign in and back.
-        getSessionUser()
-            .then(found => {
-                if (found) setUser(found)
-                else window.location.assign(`/login?next=${encodeURIComponent('/account')}`)
-            })
-            .catch(error => console.error('Error loading account:', error))
-    }, [])
-
-    // The server has signed the user out, so leave the page.
     function handleDeleted() {
         navigate('/login', { replace: true })
     }
@@ -33,10 +22,12 @@ export default function AccountSettings() {
         <div className="page">
             <BackButton/>
             <h1>Account Settings</h1>
+
+
             {user && (
                 <div className="campaign-name">
                     <span className="setting-caption">Account Name</span>
-                    <h2>{user.displayName}</h2>
+                    <h2>{user.name}</h2>
                 </div>
             )}
 
@@ -48,7 +39,7 @@ export default function AccountSettings() {
                             The admin account hosts this server and can’t be deleted from the web app.
                         </p>
                     ) : (
-                        <>
+                        <div>
                             <p className="muted">
                                 Removes your account, your campaign memberships and your characters, including their notes.
                             </p>
@@ -62,7 +53,7 @@ export default function AccountSettings() {
                                     Delete All Data Permanently
                                 </button>
                             </div>
-                        </>
+                        </div>
                     )}
                 </div>
             )}
@@ -70,10 +61,10 @@ export default function AccountSettings() {
             {user && deleting === 'snapshot' && (
                 <TypeToConfirmDialog
                     title="Delete your account?"
-                    phrase={user.username}
+                    phrase={user.name}
                     confirmLabel="Delete Account"
                     busyLabel="Deleting…"
-                    onConfirm={() => deleteAccount('snapshot', user.username).then(handleDeleted)}
+                    onConfirm={() => deleteAccount('snapshot', user.name).then(handleDeleted)}
                     onClose={() => setDeleting(null)}
                 >
                     <div className="delete-dialog__body">

@@ -1,15 +1,19 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useRevalidator } from 'react-router-dom'
 
 import { shortCampaignId } from '../api/campaigns'
 import type { Campaign } from '../datatypes/campaign'
 import DeleteCampaignDialog from './DeleteCampaignDialog'
+import { Glyph } from './Glyph'
 import './CampaignCard.css'
 
-export default function CampaignCard({ campaign, onDeleted }: { campaign: Campaign; onDeleted: (id: string) => void }) {
+// Once a delete succeeds the home page reloads its data, and this card is gone.
+export default function CampaignCard({ campaign }: { campaign: Campaign }) {
   const navigate = useNavigate()
-  const [confirmingDelete, setConfirmingDelete] = useState(false)
-  // Edit and delete are GM-only, and the server refuses them for players anyway.
+  const [deleteConfirmation, setDeleteConfirmation] = useState(false)
+  const { revalidate } = useRevalidator()
+
+  // Edit and delete are GM-only
   const isGm = campaign.role !== 'player'
 
   return (
@@ -20,20 +24,17 @@ export default function CampaignCard({ campaign, onDeleted }: { campaign: Campai
           <span className="campaign-card__id">#{shortCampaignId(campaign.id)}</span>
         </div>
         {isGm && <button
-          type="button"
           className="campaign-card__delete"
           aria-label={`Delete ${campaign.name}`}
-          title="Delete campaign"
-          onClick={() => setConfirmingDelete(true)}
+          onClick={() => setDeleteConfirmation(true)}
         >
-          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
-            <path d="M2.5 4h11M6 4V2.5h4V4M4 4l.75 9.5h6.5L12 4M6.75 6.5v4.5M9.25 6.5v4.5" fill="none" stroke="currentColor" strokeWidth="1.2" />
-          </svg>
+          <Glyph name="trash" size={14} />
         </button>}
       </div>
       <div className="campaign-card__actions">
         <button
           className="setting-button"
+          aria-label={`Open ${campaign.name}`}
           onClick={() => navigate(`/campaign/${campaign.id}`)}
         >
           Open
@@ -41,17 +42,19 @@ export default function CampaignCard({ campaign, onDeleted }: { campaign: Campai
         {/* The same page serves as settings for the GM and read-only Campaign Information for players. */}
         <button
           className="setting-button setting-button--quiet"
-          onClick={() => navigate(`/campaignsettings/${campaign.id}`)}
+          aria-label={`${isGm ? 'Edit' : 'View'} ${campaign.name}`}
+          onClick={() => navigate(`/campaign/${campaign.id}/settings`)}
         >
           {isGm ? 'Edit' : 'Info'}
         </button>
       </div>
-      {confirmingDelete && (
+      
+      {deleteConfirmation && (
         <DeleteCampaignDialog
           id={campaign.id}
           name={campaign.name}
-          onClose={() => setConfirmingDelete(false)}
-          onDeleted={() => onDeleted(campaign.id)}
+          onClose={() => setDeleteConfirmation(false)}
+          onDeleted={revalidate}
         />
       )}
     </div>

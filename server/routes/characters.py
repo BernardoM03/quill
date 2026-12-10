@@ -8,7 +8,7 @@ from server import portraits
 from server.access import require_login, require_member
 from server.campaign_content import load_allowed
 from server.db import connection
-from server.helpers import NOW, clean_name, error, is_gm, json_body
+from server.helpers import CHARACTER_NAME_MAX_LENGTH, NAME_MAX_LENGTH, NOW, clean_name, error, is_gm, json_body
 from server.ratelimit import limit
 from server.records import record_problems
 from server.rules import packs
@@ -280,7 +280,7 @@ def create(campaign_id):
             errors = check_draft(draft, setting, rolls)['errors']
             if errors:
                 return _draft_errors(errors)
-            name = clean_name(draft['name'])
+            name = clean_name(draft['name'], CHARACTER_NAME_MAX_LENGTH)
             status = 'approved' if campaign_id is None else 'draft'
             character_id = str(uuid.uuid4())
             conn.execute(
@@ -590,7 +590,7 @@ def update_character(character_id):
             sheet['build'] = build_from_draft(draft, setting, old_build)
             # Raised to the milestone level when the campaign has moved past the character.
             sheet['level'] = setting.level
-            name = clean_name(draft['name'])
+            name = clean_name(draft['name'], CHARACTER_NAME_MAX_LENGTH)
             # An approved character stays approved, but the GM is told about changed picks.
             if (row['status'] == 'approved' and row['campaign_id'] is not None
                     and approval_required(conn, row['campaign_id'])):
@@ -920,9 +920,10 @@ def put_disguise(character_id):
         value = content.get(field)
         if value is None or (isinstance(value, str) and not value.strip()):
             continue
-        cleaned = clean_name(value)
+        max_length = CHARACTER_NAME_MAX_LENGTH if field == 'name' else NAME_MAX_LENGTH
+        cleaned = clean_name(value, max_length)
         if cleaned is None:
-            return error(f'{field} must be up to 64 characters, without control characters.', 400)
+            return error(f'{field} must be up to {max_length} characters, without control characters.', 400)
         disguise[field] = cleaned
     with connection() as conn:
         with conn:

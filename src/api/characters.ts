@@ -1,11 +1,12 @@
 import type { ChoicePicks, Details, DraftSchema } from "../datatypes/generated/draft";
 import type { AbilityRoll, ScoreAdjustment } from "../datatypes/generated/sheet";
-import type { CampaignQuestion } from "../datatypes/campaignDetails";
+import type { Question } from "../datatypes/generated/campaign-settings";
 import { apiClient } from "./client";
 
 export type { AbilityRoll, ChoicePicks, ScoreAdjustment };
 
-export const CHARACTER_NAME_MAX_LENGTH = 64;
+// Matches server/helpers.py, so a name fits the sheet header on one line.
+export const CHARACTER_NAME_MAX_LENGTH = 32;
 
 // draft is saved but unsubmitted, pending awaits the GM, approved is playable, and rejected was sent back.
 export type CharacterStatus = 'draft' | 'pending' | 'approved' | 'rejected'
@@ -243,7 +244,7 @@ export interface CharacterOptions {
     // True in a campaign, where the GM's rules are shown but can't be changed.
     rulesLocked: boolean,
     // The GM's custom questions, empty in the sandbox.
-    questions: CampaignQuestion[],
+    questions: Question[],
     // Null in the sandbox.
     partyVisibility: PartyVisibility | null,
 }
